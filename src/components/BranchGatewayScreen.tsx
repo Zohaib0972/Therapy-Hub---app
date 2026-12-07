@@ -66,10 +66,10 @@ export const BranchGatewayScreen: React.FC<BranchGatewayScreenProps> = ({
             }`}
           >
             <img
-                src="/Therapy-Hub---app/therapy-hub-logo.jpg}
-                alt="Therapy Hub - All Therapies Under One Roof"
-                referrerPolicy="no-referrer"
-                className="h-16 sm:h-20 w-auto object-contain"
+  src="/Therapy-Hub---app/therapy-hub-logo.jpg"
+  alt="Therapy Hub - All Therapies Under One Roof"
+  referrerPolicy="no-referrer"
+  className="h-16 sm:h-20 w-auto object-contain"
 />
             />
           </div>
