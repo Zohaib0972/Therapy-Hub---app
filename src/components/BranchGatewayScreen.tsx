@@ -287,7 +287,7 @@ export const BranchGatewayScreen: React.FC<BranchGatewayScreenProps> = ({
 
                 <div className="flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-indigo-500 shrink-0" />
-                  <span>+92 300 7654321 • pechs@therapyhub.pk</span>
+                  <span>+92 339 3510743 • pechs@therapyhub.pk</span>
                 </div>
               </div>
 
