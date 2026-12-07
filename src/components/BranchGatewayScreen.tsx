@@ -71,7 +71,7 @@ export const BranchGatewayScreen: React.FC<BranchGatewayScreenProps> = ({
   referrerPolicy="no-referrer"
   className="h-16 sm:h-20 w-auto object-contain"
 />
-            />
+          
           </div>
         </div>
 
