@@ -12,21 +12,16 @@ import {
   AlertCircle,
   Fingerprint,
   CheckCircle2,
-  Sparkles,
-  RefreshCw,
-  UserCheck,
-  Smartphone,
   X,
   Users,
   KeyRound,
 } from 'lucide-react';
-import { UserAccount, PortalTheme, BranchId, normalizeBranchId, isZohaibAdmin } from '../types';
+import { UserAccount, PortalTheme, normalizeBranchId, isZohaibAdmin } from '../types';
 import { normalizeGrn } from '../utils/grnUtils';
 import {
   authenticateWithBiometrics,
   registerBiometric,
   getRegisteredBiometricUsers,
-  isBiometricRegistered,
   BiometricRecord,
 } from '../utils/biometricUtils';
 
@@ -80,7 +75,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const list = getRegisteredBiometricUsers();
     setRegisteredBiometrics(list);
     if (list.length > 0 && !username) {
-      // Pre-fill with last used biometric username
       setUsername(list[0].username);
       setBiometricTargetUser(list[0].username);
     }
@@ -193,7 +187,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         return;
       }
 
-      // If user enabled biometrics on this login, automatically register this device's fingerprint
       if (enableBiometricsOnLogin) {
         registerBiometric(user).catch(() => {});
       }
@@ -219,7 +212,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setBiometricScanState('scanning');
     setBiometricStatusMsg('Device sensor is active. Place your finger on the scanner now...');
 
-    // Trigger biometric authentication
     triggerBiometricScan(targetUser);
   };
 
@@ -298,7 +290,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         return;
       }
 
-      // Automatically register for subsequent logins if not already saved
       registerBiometric(user).catch(() => {});
       refreshBiometricProfiles();
 
@@ -329,7 +320,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }`}
     >
       <div className="w-full max-w-md">
-        {/* Switch Campus Branch Button if coming from branch selection screen */}
         {onBackToBranchSelect && (
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -348,18 +338,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         )}
 
-        {/* Main Card */}
         <div
           className={`backdrop-blur-xl border p-6 sm:p-8 rounded-3xl shadow-2xl relative overflow-hidden ${
             isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-slate-900/95 border-slate-800 text-white'
           }`}
         >
-          {/* Header with Official Logo */}
           <div className="text-center mb-6 relative">
             <div className="flex justify-center mb-3">
               <div className="p-2.5 rounded-2xl bg-white shadow-md border border-slate-200">
                 <img
-                  src="/therapy-hub-logo.jpg"
+                  src="/Therapy-Hub---app/therapy-hub-logo.jpg"
                   alt="Therapy Hub - All Therapies Under One Roof"
                   referrerPolicy="no-referrer"
                   className="h-14 sm:h-16 w-auto object-contain"
@@ -375,7 +363,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 : 'Clinical Management & Staff Attendance Portal'}
             </p>
 
-            {/* Login Role Toggle: Staff / Admin vs Parent Portal (GRN) */}
             <div
               className={`mt-4 p-1 rounded-2xl border flex items-center gap-1 ${
                 isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-950/90 border-slate-800'
@@ -417,7 +404,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </button>
             </div>
 
-            {/* Selected Branch Badge (Staff mode) or GRN Badge (Parent mode) */}
             <div className="mt-3 flex items-center justify-center gap-2">
               {loginMode === 'parent' ? (
                 <div
@@ -457,7 +443,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           {loginMode === 'staff' && (
             <>
-              {/* FINGERPRINT / BIOMETRIC 1-TOUCH SIGN-IN BANNER */}
               <div
                 className={`mb-5 p-3.5 rounded-2xl border shadow-sm relative overflow-hidden group ${
                   isLight
@@ -552,7 +537,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </>
           )}
 
-          {/* Secure Login Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {loginMode === 'parent' ? (
               <div>
@@ -635,7 +619,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
             </div>
 
-            {/* Enable Fingerprint on this device checkbox (Staff Mode Only) */}
             {loginMode === 'staff' && (
               <div className="flex items-center justify-between text-xs pt-0.5">
                 <label
@@ -703,7 +686,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </button>
           </form>
 
-          {/* Security Notice */}
           <div
             className={`mt-7 pt-5 border-t text-center text-xs flex items-center justify-center gap-2 ${
               isLight ? 'border-slate-200 text-slate-600' : 'border-slate-800/80 text-slate-400'
@@ -719,17 +701,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* INTERACTIVE BIOMETRIC FINGERPRINT SCANNER MODAL */}
-      {/* ========================================================================= */}
       {isBiometricModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-6 sm:p-7 shadow-2xl relative overflow-hidden text-center">
-            {/* Background Glow */}
             <div className="absolute -top-16 -right-16 w-36 h-36 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Close Button */}
             <button
               type="button"
               onClick={() => setIsBiometricModalOpen(false)}
@@ -738,9 +715,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <X className="w-4 h-4" />
             </button>
 
-            {/* Biometric Scanner Visual */}
             <div className="relative my-4 flex items-center justify-center">
-              {/* Outer Pulse Rings */}
               <div
                 className={`absolute w-32 h-32 rounded-full border border-cyan-500/30 ${
                   biometricScanState === 'scanning' ? 'animate-ping opacity-60' : ''
@@ -756,7 +731,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 } transition-all duration-300`}
               />
 
-              {/* Fingerprint Core Touch Sensor Button */}
               <button
                 type="button"
                 onClick={handleConfirmFingerprintTouch}
@@ -775,7 +749,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <Fingerprint className="w-12 h-12 text-white" />
                 )}
 
-                {/* Laser scan beam */}
                 {biometricScanState === 'scanning' && (
                   <div className="absolute inset-x-0 h-1 bg-white/90 shadow-[0_0_12px_rgba(255,255,255,1)] animate-[bounce_1.5s_infinite]" />
                 )}
