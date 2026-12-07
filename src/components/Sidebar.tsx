@@ -11,29 +11,16 @@ import {
   UserPlus,
   Trash2,
   LogOut,
-  SlidersHorizontal,
-  CheckCircle2,
-  Coffee,
   X,
   FileSpreadsheet,
   KeyRound,
-  ShieldCheck,
   Building2,
   Palette,
-  Sun,
-  Moon,
-  Leaf,
-  Sparkles,
-  Gem,
-  Compass,
   UserCog,
   Settings,
   Star,
   Lock,
-  ChevronDown,
-  Layers,
   Activity,
-  Sliders,
   Search,
 } from 'lucide-react';
 import {
@@ -97,12 +84,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onExportAllCsv,
   theme,
-  onSelectTheme,
   activeTab,
   onSelectTab,
   activeBranch,
   onSelectBranch,
-  onOpenDualReceipt,
   waitlistCount = 0,
 }) => {
   const isAdmin = currentUser.role === 'admin' || currentUser.category === 'admin';
@@ -249,26 +234,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-  <div className="p-1 rounded-xl bg-white shadow-sm border border-slate-200 flex items-center justify-center shrink-0">
-    <img
-      src="/Therapy-Hub---app/therapy-hub-logo.jpg"
-      alt="Therapy Hub - All Therapies Under One Roof"
-      referrerPolicy="no-referrer"
-      className="h-9 w-auto object-contain"
-    />
-  </div>
-  <div className="min-w-0">
-    <div className="flex items-center gap-1.5">
-      <span className="font-extrabold tracking-tight text-sm truncate">Therapy Hub</span>
-      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">
-        Portal
-      </span>
-    </div>
-    <p className="text-[11px] text-slate-400 truncate">
-      {activeBranch === 'pechs' ? 'PECHS Campus' : 'Johar Main Campus'}
-    </p>
-  </div>
-</div>
+            <div className="p-1 rounded-xl bg-white shadow-sm border border-slate-200 flex items-center justify-center shrink-0">
+              <img
+                src="/Therapy-Hub---app/therapy-hub-logo.jpg"
+                alt="Therapy Hub - All Therapies Under One Roof"
+                referrerPolicy="no-referrer"
+                className="h-9 w-auto object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold tracking-tight text-sm truncate">Therapy Hub</span>
+                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">
+                  Portal
+                </span>
+              </div>
+              <div
                 className={`flex items-center gap-1 text-[11px] font-medium truncate mt-0.5 ${
                   isLight ? 'text-slate-600' : 'text-slate-400'
                 }`}
