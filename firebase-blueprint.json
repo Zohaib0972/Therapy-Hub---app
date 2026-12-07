@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and authentication credential records for clinic staff and admins",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "description": "Unique username" },
+        "name": { "type": "string", "description": "Full staff or administrator name" },
+        "role": { "type": "string", "enum": ["admin", "staff", "management", "parent"], "description": "System role" },
+        "grn": { "type": "string", "description": "General Registration Number (e.g. GR-1001) for parent accounts" },
+        "pass": { "type": "string", "description": "Encrypted or stored credential string" },
+        "title": { "type": "string", "description": "Clinical designation or job title" },
+        "staffKey": { "type": "string", "description": "Associated therapist key, ALL, or GRN" },
+        "permissions": { "type": "object", "description": "Fine-grained feature permissions" },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp" }
+      },
+      "required": ["username", "name", "role"]
+    },
+    "TherapistSchedule": {
+      "title": "TherapistSchedule",
+      "description": "Weekly schedule matrix for clinical specialists",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "Therapist unique identifier" },
+        "title": { "type": "string", "description": "Display title e.g. MS SHAWANA" },
+        "department": { "type": "string", "description": "Clinical discipline" },
+        "shift": { "type": "string", "description": "Shift hours" },
+        "room": { "type": "string", "description": "Clinical room assignment" },
+        "slots": { "type": "array", "description": "Weekly day-wise session slots" }
+      },
+      "required": ["key", "title", "slots"]
+    },
+    "PatientAttendanceRecord": {
+      "title": "PatientAttendanceRecord",
+      "description": "Daily verified patient session attendance records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique record identifier" },
+        "date": { "type": "string", "description": "YYYY-MM-DD date" },
+        "month": { "type": "string", "description": "YYYY-MM month string" },
+        "dayKey": { "type": "string", "description": "Day code e.g. mon, tue" },
+        "patientName": { "type": "string", "description": "Patient full name" },
+        "therapistKey": { "type": "string", "description": "Assigned therapist key" },
+        "therapistName": { "type": "string", "description": "Assigned therapist title" },
+        "timeSlot": { "type": "string", "description": "Session time range" },
+        "status": { "type": "string", "enum": ["present", "absent", "excused", "unmarked"], "description": "Attendance status" },
+        "confirmedAt": { "type": "string", "description": "ISO timestamp of status confirmation" },
+        "confirmedBy": { "type": "string", "description": "Username of clinician verifying" },
+        "notes": { "type": "string", "description": "Clinical attendance remarks" }
+      },
+      "required": ["id", "date", "patientName", "status"]
+    },
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Patient intake records awaiting appointment allocation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique waitlist item ID" },
+        "patientName": { "type": "string", "description": "Patient full name" },
+        "age": { "type": "string", "description": "Patient age or DOB" },
+        "contactNumber": { "type": "string", "description": "Guardian phone or WhatsApp" },
+        "guardianName": { "type": "string", "description": "Parent or guardian name" },
+        "category": { "type": "string", "description": "Therapy discipline needed" },
+        "priority": { "type": "string", "enum": ["Urgent", "Standard", "Flexible"], "description": "Triage priority" },
+        "status": { "type": "string", "enum": ["waiting", "scheduled", "cancelled"], "description": "Queue status" },
+        "preferredTherapistName": { "type": "string", "description": "Preferred clinician" },
+        "registeredAt": { "type": "string", "description": "Registration ISO timestamp" },
+        "notes": { "type": "string", "description": "Clinical intake notes" }
+      },
+      "required": ["id", "patientName", "category", "priority", "status"]
+    },
+    "StaffAttendanceLog": {
+      "title": "StaffAttendanceLog",
+      "description": "Geofenced staff GPS check-in and checkout logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Log identifier" },
+        "staffKey": { "type": "string", "description": "Staff ID" },
+        "staffName": { "type": "string", "description": "Staff full name" },
+        "date": { "type": "string", "description": "YYYY-MM-DD" },
+        "time": { "type": "string", "description": "Check-in time" },
+        "type": { "type": "string", "description": "checkin or checkout" },
+        "status": { "type": "string", "description": "On Time, Late, Half Day, Early Departure" },
+        "geofenceVerified": { "type": "boolean", "description": "Whether GPS was within clinic perimeter" }
+      },
+      "required": ["id", "staffName", "date", "status"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time communication message between clinic staff",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Message ID" },
+        "senderId": { "type": "string", "description": "Sender username" },
+        "senderName": { "type": "string", "description": "Sender display name" },
+        "senderRole": { "type": "string", "description": "Sender role" },
+        "content": { "type": "string", "description": "Text body of message" },
+        "timestamp": { "type": "string", "description": "ISO timestamp" },
+        "channel": { "type": "string", "description": "Channel or recipient" }
+      },
+      "required": ["id", "senderName", "content", "timestamp"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System compliance and security audit logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Audit entry ID" },
+        "timestamp": { "type": "string", "description": "ISO timestamp" },
+        "userName": { "type": "string", "description": "User who initiated action" },
+        "userRole": { "type": "string", "description": "Role of user" },
+        "actionType": { "type": "string", "description": "Action code" },
+        "title": { "type": "string", "description": "Action title" },
+        "details": { "type": "string", "description": "Full audit log description" }
+      },
+      "required": ["id", "timestamp", "userName", "actionType", "title"]
+    },
+    "ClinicDocument": {
+      "title": "ClinicDocument",
+      "description": "Clinical assessment, file, or media metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document ID" },
+        "title": { "type": "string", "description": "File or document title" },
+        "category": { "type": "string", "description": "Category folder" },
+        "fileType": { "type": "string", "description": "MIME or extension" },
+        "sizeBytes": { "type": "number", "description": "Byte count" },
+        "uploadedAt": { "type": "string", "description": "ISO upload timestamp" },
+        "uploadedByName": { "type": "string", "description": "Uploader display name" }
+      },
+      "required": ["id", "title", "uploadedAt"]
+    },
+    "ReceiptRecord": {
+      "title": "ReceiptRecord",
+      "description": "Official GRN-linked fee receipt and session timetable record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Receipt unique ID" },
+        "grn": { "type": "string", "description": "General Registration Number (GR-1001)" },
+        "receivedFrom": { "type": "string", "description": "Guardian or client name" },
+        "studentName": { "type": "string", "description": "Student / child name" },
+        "amountPaid": { "type": "string", "description": "Amount paid text" },
+        "date": { "type": "string", "description": "Payment date" },
+        "sessionTimetable": { "type": "array", "description": "Published therapy sessions" }
+      },
+      "required": ["id", "grn", "receivedFrom"]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "Client master registration record keyed by GRN",
+      "type": "object",
+      "properties": {
+        "grn": { "type": "string", "description": "General Registration Number" },
+        "studentName": { "type": "string", "description": "Child full name" },
+        "guardianName": { "type": "string", "description": "Guardian name" },
+        "phone": { "type": "string", "description": "Registered WhatsApp phone" },
+        "branch": { "type": "string", "description": "Clinic branch id" }
+      },
+      "required": ["grn", "studentName"]
+    },
+    "ClinicAnnouncement": {
+      "title": "ClinicAnnouncement",
+      "description": "Center notice board and holiday alert published to Parent Portal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Announcement ID" },
+        "title": { "type": "string", "description": "Headline" },
+        "message": { "type": "string", "description": "Notice details" },
+        "category": { "type": "string", "description": "Notice category" },
+        "branch": { "type": "string", "description": "Target branch" },
+        "createdAt": { "type": "string", "description": "Creation ISO timestamp" }
+      },
+      "required": ["id", "title", "message"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Staff, administrator, and parent portal accounts"
+    },
+    "/schedules/{therapistKey}": {
+      "schema": "TherapistSchedule",
+      "description": "Weekly schedule matrices for each clinical specialist"
+    },
+    "/patient_attendance/{recordId}": {
+      "schema": "PatientAttendanceRecord",
+      "description": "Daily verified patient therapy attendance records"
+    },
+    "/waitlist/{entryId}": {
+      "schema": "WaitlistEntry",
+      "description": "Patient triage and waitlist queue entries"
+    },
+    "/staff_attendance/{logId}": {
+      "schema": "StaffAttendanceLog",
+      "description": "Biometric geofenced staff attendance records"
+    },
+    "/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Internal clinic team communication logs"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Immutable security and action audit trail"
+    },
+    "/documents/{documentId}": {
+      "schema": "ClinicDocument",
+      "description": "Clinical document repository records"
+    },
+    "/receipts/{receiptId}": {
+      "schema": "ReceiptRecord",
+      "description": "GRN-linked fee receipts and session timetables"
+    },
+    "/client_profiles/{grn}": {
+      "schema": "ClientProfile",
+      "description": "Client master registration directory keyed by GRN"
+    },
+    "/announcements/{announcementId}": {
+      "schema": "ClinicAnnouncement",
+      "description": "Parent Portal center announcements and notices"
+    }
+  }
+}

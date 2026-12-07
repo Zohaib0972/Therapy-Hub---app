@@ -1,0 +1,117 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function isSafeString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create, update: if isValidId(userId)
+        && request.resource.data.name is string;
+      allow delete: if isValidId(userId);
+    }
+
+    // Schedules Collection
+    match /schedules/{therapistKey} {
+      allow get: if isValidId(therapistKey);
+      allow list: if true;
+      allow create, update: if isValidId(therapistKey)
+        && request.resource.data.title is string;
+      allow delete: if isValidId(therapistKey);
+    }
+
+    // Patient Attendance Collection
+    match /patient_attendance/{recordId} {
+      allow get: if isValidId(recordId);
+      allow list: if true;
+      allow create, update: if isValidId(recordId)
+        && request.resource.data.patientName is string;
+      allow delete: if isValidId(recordId);
+    }
+
+    // Waitlist Collection
+    match /waitlist/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create, update: if isValidId(entryId)
+        && request.resource.data.patientName is string;
+      allow delete: if isValidId(entryId);
+    }
+
+    // Staff Attendance Collection
+    match /staff_attendance/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if true;
+      allow create, update: if isValidId(logId)
+        && request.resource.data.staffName is string;
+      allow delete: if isValidId(logId);
+    }
+
+    // Messages Collection
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId);
+      allow list: if true;
+      allow create: if isValidId(messageId)
+        && request.resource.data.content is string;
+      allow update, delete: if isValidId(messageId);
+    }
+
+    // Audit Logs Collection
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if true;
+      allow create: if isValidId(logId)
+        && request.resource.data.title is string;
+      allow update, delete: if false; // Audit logs are immutable
+    }
+
+    // Documents Hub Collection
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId);
+      allow list: if true;
+      allow create, update: if isValidId(documentId)
+        && request.resource.data.title is string;
+      allow delete: if isValidId(documentId);
+    }
+
+    // Fee Receipts Collection (GRN linked)
+    match /receipts/{receiptId} {
+      allow get: if isValidId(receiptId);
+      allow list: if true;
+      allow create, update: if isValidId(receiptId)
+        && request.resource.data.grn is string
+        && request.resource.data.receivedFrom is string;
+      allow delete: if isValidId(receiptId);
+    }
+
+    // Client Profiles Directory Collection (Keyed by GRN)
+    match /client_profiles/{grn} {
+      allow get: if isValidId(grn);
+      allow list: if true;
+      allow create, update: if isValidId(grn)
+        && request.resource.data.grn is string
+        && request.resource.data.studentName is string;
+      allow delete: if isValidId(grn);
+    }
+
+    // Center Announcements / Quick Notices Collection
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create, update: if isValidId(announcementId)
+        && request.resource.data.title is string
+        && request.resource.data.message is string;
+      allow delete: if isValidId(announcementId);
+    }
+  }
+}

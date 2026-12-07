@@ -1,0 +1,6 @@
+{
+  "name": "Therapy Hub Portal",
+  "description": "Clinical scheduling, patient session attendance, therapist roster management, and staff geofenced attendance portal for Therapy Hub PECHS.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
