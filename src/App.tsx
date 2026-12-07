@@ -3287,7 +3287,7 @@ export default function App() {
                 <div className="flex items-center gap-3.5">
                   <div className="p-1 rounded-2xl bg-white shadow-md border border-slate-200/90 flex items-center justify-center shrink-0">
                     <img
-                      src="/therapy-hub-logo.jpg"
+                      src="/Therapy-Hub---app/therapy-hub-logo.jpg"
                       alt="Therapy Hub"
                       referrerPolicy="no-referrer"
                       className="h-12 w-auto object-contain rounded-xl"
