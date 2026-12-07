@@ -1,0 +1,292 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(14, 165, 233, 0.7);
+    outline-offset: 2px;
+  }
+
+  /* Custom slim scrollbar for executive clinical UI */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.45);
+  }
+}
+
+@keyframes bounce-subtle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.animate-bounce-subtle {
+  animation: bounce-subtle 2.4s ease-in-out infinite;
+}
+
+/* Print Specific Styling */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 4mm 6mm;
+  }
+
+  html, body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #root, #root > div, main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
+    background: #ffffff !important;
+  }
+
+  .no-print,
+  .form-section,
+  .nav,
+  nav,
+  header,
+  aside,
+  .sidebar {
+    display: none !important;
+  }
+
+  .print-area,
+  .receipt-print-area,
+  .receipt-canvas,
+  .receipt-print-wrapper,
+  .dual-receipt-container,
+  #dual-receipt-print-wrapper {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 198mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .receipt-preview-outer,
+  .receipt-preview-column {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-column: span 12 / span 12 !important;
+    overflow: visible !important;
+  }
+
+  .receipt-card,
+  .meta-box,
+  .bank-box,
+  .info-box,
+  .timetable-section,
+  .cut-divider,
+  .cut-line-separator {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    color: #000000 !important;
+  }
+  th, td {
+    border: 1px solid #1e293b !important;
+    padding: 5px 7px !important;
+    color: #000000 !important;
+    font-size: 10.5px !important;
+  }
+  th {
+    background-color: #f1f5f9 !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+    text-transform: uppercase !important;
+  }
+
+  /* Sharp 1.5px solid black borders for receipt tables and cards */
+  .receipt-card,
+  .receipt-table,
+  .timetable,
+  .meta-box,
+  .bank-box,
+  .receipt-border-black {
+    border: 1.5px solid #000000 !important;
+  }
+  .timetable th {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #000000 !important;
+  }
+  .timetable td,
+  .receipt-table td {
+    border: 1px solid #000000 !important;
+    color: #000000 !important;
+  }
+
+  /* Print modes: single-client, single-office, both */
+  .mode-single-client .office-copy-section,
+  .mode-single-client .office-copy-card,
+  .mode-single-client .cut-line-separator,
+  .mode-single-client .cut-divider {
+    display: none !important;
+  }
+  .mode-single-client .client-copy-section,
+  .mode-single-client .client-copy-card {
+    min-height: 270mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .mode-single-office .client-copy-section,
+  .mode-single-office .client-copy-card,
+  .mode-single-office .cut-line-separator,
+  .mode-single-office .cut-divider {
+    display: none !important;
+  }
+  .mode-single-office .office-copy-section,
+  .mode-single-office .office-copy-card {
+    min-height: 270mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .mode-both .office-copy-section,
+  .mode-both .office-copy-card,
+  .mode-both .client-copy-section,
+  .mode-both .client-copy-card {
+    min-height: 132mm !important;
+    max-height: 137mm !important;
+  }
+  .mode-both .cut-line-separator {
+    display: flex !important;
+  }
+
+  input {
+    background: transparent !important;
+    border: none !important;
+    color: #000000 !important;
+    font-weight: 600 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  .print-hide-empty input[value=""] {
+    display: none !important;
+  }
+  .page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+  .print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .print-footer {
+    display: flex !important;
+    justify-content: space-between;
+    margin-top: 36px;
+    padding-top: 16px;
+    border-top: 1px solid #cbd5e1;
+  }
+
+  /* Isolated Dual Receipt Print Mount (210mm x 297mm A4 Portrait) */
+  html.printing-dual-receipt,
+  body.printing-dual-receipt {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing-dual-receipt > *:not(#therapy-hub-receipt-print-mount) {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  body.printing-dual-receipt #therapy-hub-receipt-print-mount {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 198mm !important;
+    min-height: 285mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.printing-dual-receipt #therapy-hub-receipt-print-mount * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+#therapy-hub-receipt-print-mount {
+  display: none;
+}

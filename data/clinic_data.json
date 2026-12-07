@@ -1,0 +1,608 @@
+{
+  "schedules": {
+    "MS SHAWANA": {
+      "key": "MS SHAWANA",
+      "title": "MS. SHAWANA (OT)",
+      "shift": "12:30 PM TO 6:00 PM",
+      "branch": "Johar Branch (Main Branch)",
+      "department": "Occupational Therapy (OT)",
+      "slots": [
+        {
+          "id": "slot-sh-1",
+          "time": "12:30 PM - 01:15 PM",
+          "isBreak": false,
+          "mon": "M YAHYA",
+          "tue": "",
+          "wed": "M YAHYA",
+          "thu": "",
+          "fri": "",
+          "sat": ""
+        },
+        {
+          "id": "slot-sh-2",
+          "time": "01:15 PM - 02:00 PM",
+          "isBreak": false,
+          "mon": "ZOYA",
+          "tue": "",
+          "wed": "HANIYA",
+          "thu": "",
+          "fri": "",
+          "sat": ""
+        },
+        {
+          "id": "slot-sh-3",
+          "time": "02:00 PM - 02:30 PM",
+          "isBreak": true,
+          "mon": "LUNCH / PRAYER BREAK",
+          "tue": "LUNCH / PRAYER BREAK",
+          "wed": "LUNCH / PRAYER BREAK",
+          "thu": "LUNCH / PRAYER BREAK",
+          "fri": "LUNCH / PRAYER BREAK",
+          "sat": "LUNCH / PRAYER BREAK"
+        },
+        {
+          "id": "slot-sh-4",
+          "time": "02:30 PM - 03:15 PM",
+          "isBreak": false,
+          "mon": "ABDUALLAH",
+          "tue": "MUSTAFA",
+          "wed": "ABDUALLAH",
+          "thu": "MUSTAFA",
+          "fri": "MUSTAFA",
+          "sat": ""
+        },
+        {
+          "id": "slot-sh-5",
+          "time": "03:15 PM - 04:00 PM",
+          "isBreak": false,
+          "mon": "M MUSA",
+          "tue": "AHMED SHAH",
+          "wed": "M MUSA",
+          "thu": "AHMED SHAH",
+          "fri": "AHMED SHAH",
+          "sat": ""
+        },
+        {
+          "id": "slot-sh-6",
+          "time": "04:00 PM - 04:45 PM",
+          "isBreak": false,
+          "mon": "IBRAHIM",
+          "tue": "ROMAISA",
+          "wed": "IBRAHIM",
+          "thu": "ROMAISA",
+          "fri": "ALI ABBAS",
+          "sat": ""
+        },
+        {
+          "id": "slot-sh-7",
+          "time": "04:45 PM - 05:30 PM",
+          "isBreak": false,
+          "mon": "ARHAM",
+          "tue": "SHAHZEB",
+          "wed": "ARHAM",
+          "thu": "SHAHZEB",
+          "fri": "HASSAN",
+          "sat": "EVALUATION"
+        }
+      ]
+    },
+    "MS FARHANA ST": {
+      "key": "MS FARHANA ST",
+      "title": "MS. FARHANA (ST)",
+      "shift": "03:15 PM TO 07:00 PM",
+      "branch": "MAIN PECHS BRANCH",
+      "department": "Speech Therapy (ST)",
+      "slots": [
+        {
+          "id": "slot-fh-1",
+          "time": "03:15 PM - 04:00 PM",
+          "isBreak": false,
+          "mon": "WAHAAJ",
+          "tue": "ZOHAAN",
+          "wed": "IZHAAN",
+          "thu": "ZOHAAN",
+          "fri": "IZHAAN",
+          "sat": "SYED M HAMZA",
+          "dayTimes": {
+            "sat": "03:15 PM - 04:00 PM"
+          }
+        },
+        {
+          "id": "slot-fh-2",
+          "time": "04:00 PM - 04:45 PM",
+          "isBreak": false,
+          "mon": "TALHA",
+          "tue": "MINHA",
+          "wed": "BURRAQ",
+          "thu": "TALHA",
+          "fri": "BURRAQ",
+          "sat": "NABIHA"
+        },
+        {
+          "id": "slot-fh-3",
+          "time": "04:45 PM - 05:15 PM",
+          "isBreak": true,
+          "mon": "TEA BREAK",
+          "tue": "TEA BREAK",
+          "wed": "TEA BREAK",
+          "thu": "TEA BREAK",
+          "fri": "TEA BREAK",
+          "sat": "TEA BREAK"
+        },
+        {
+          "id": "slot-fh-4",
+          "time": "05:15 PM - 06:00 PM",
+          "isBreak": false,
+          "mon": "ABDULLAH",
+          "tue": "AHMED SHAH",
+          "wed": "ABDULLAH",
+          "thu": "AHMED SHAH",
+          "fri": "M YAHYA",
+          "sat": ""
+        },
+        {
+          "id": "slot-fh-5",
+          "time": "06:00 PM - 06:45 PM",
+          "isBreak": false,
+          "mon": "AYAN",
+          "tue": "SUBHAN",
+          "wed": "AYAN",
+          "thu": "SUBHAN",
+          "fri": "BAREERA",
+          "sat": ""
+        }
+      ]
+    },
+    "DR ASIM": {
+      "key": "DR ASIM",
+      "title": "DR. ASIM (PSYCHOLOGIST)",
+      "shift": "10:00 AM TO 06:00 PM",
+      "branch": "Johar Branch (Main Branch)",
+      "department": "Clinical Psychology",
+      "slots": [
+        {
+          "id": "slot-asim-1",
+          "time": "10:00 AM - 10:45 AM",
+          "isBreak": false,
+          "mon": "ZAYAN AHMED",
+          "tue": "SHAHMEER",
+          "wed": "ZAYAN AHMED",
+          "thu": "SHAHMEER",
+          "fri": "ZAYAN AHMED",
+          "sat": "EVALUATION"
+        },
+        {
+          "id": "slot-asim-2",
+          "time": "10:45 AM - 11:30 AM",
+          "isBreak": false,
+          "mon": "ANABIA",
+          "tue": "ROMAAN",
+          "wed": "ANABIA",
+          "thu": "ROMAAN",
+          "fri": "ANABIA",
+          "sat": ""
+        },
+        {
+          "id": "slot-asim-3",
+          "time": "01:00 PM - 02:00 PM",
+          "isBreak": true,
+          "mon": "LUNCH / PRAYER BREAK",
+          "tue": "LUNCH / PRAYER BREAK",
+          "wed": "LUNCH / PRAYER BREAK",
+          "thu": "LUNCH / PRAYER BREAK",
+          "fri": "LUNCH / PRAYER BREAK",
+          "sat": "LUNCH / PRAYER BREAK"
+        },
+        {
+          "id": "slot-asim-4",
+          "time": "02:00 PM - 02:45 PM",
+          "isBreak": false,
+          "mon": "HAMZA TARIQ",
+          "tue": "SAAD KHAN",
+          "wed": "HAMZA TARIQ",
+          "thu": "SAAD KHAN",
+          "fri": "HAMZA TARIQ",
+          "sat": ""
+        },
+        {
+          "id": "slot-asim-5",
+          "time": "03:00 PM - 03:45 PM",
+          "isBreak": false,
+          "mon": "ESHAAL FATIMA",
+          "tue": "BILAL RIAZ",
+          "wed": "ESHAAL FATIMA",
+          "thu": "BILAL RIAZ",
+          "fri": "ESHAAL FATIMA",
+          "sat": ""
+        }
+      ]
+    },
+    "MS HIRA PT": {
+      "key": "MS HIRA PT",
+      "title": "MS. HIRA (PT)",
+      "shift": "09:30 AM TO 05:30 PM",
+      "branch": "Johar Branch (Main Branch)",
+      "department": "Physiotherapy & Rehab",
+      "slots": [
+        {
+          "id": "slot-hira-1",
+          "time": "09:30 AM - 10:15 AM",
+          "isBreak": false,
+          "mon": "MUJTABA",
+          "tue": "ARSALAN",
+          "wed": "MUJTABA",
+          "thu": "ARSALAN",
+          "fri": "MUJTABA",
+          "sat": ""
+        },
+        {
+          "id": "slot-hira-2",
+          "time": "10:15 AM - 11:00 AM",
+          "isBreak": false,
+          "mon": "RIDA ZEHRA",
+          "tue": "FATIMA NOOR",
+          "wed": "RIDA ZEHRA",
+          "thu": "FATIMA NOOR",
+          "fri": "RIDA ZEHRA",
+          "sat": ""
+        },
+        {
+          "id": "slot-hira-3",
+          "time": "01:00 PM - 01:45 PM",
+          "isBreak": true,
+          "mon": "LUNCH / PRAYER BREAK",
+          "tue": "LUNCH / PRAYER BREAK",
+          "wed": "LUNCH / PRAYER BREAK",
+          "thu": "LUNCH / PRAYER BREAK",
+          "fri": "LUNCH / PRAYER BREAK",
+          "sat": "LUNCH / PRAYER BREAK"
+        },
+        {
+          "id": "slot-hira-4",
+          "time": "02:00 PM - 02:45 PM",
+          "isBreak": false,
+          "mon": "AYAN ALI",
+          "tue": "RAYYAN SHAIKH",
+          "wed": "AYAN ALI",
+          "thu": "RAYYAN SHAIKH",
+          "fri": "AYAN ALI",
+          "sat": ""
+        }
+      ]
+    },
+    "MS RAFIA": {
+      "key": "MS RAFIA",
+      "title": "MS. RAFIA (OT)",
+      "shift": "11:00 AM TO 05:00 PM",
+      "branch": "MAIN PECHS BRANCH",
+      "department": "Occupational Therapy (OT)",
+      "slots": [
+        {
+          "id": "slot-rf-1",
+          "time": "11:00 AM - 11:45 AM",
+          "isBreak": false,
+          "mon": "RAYYAN",
+          "tue": "AFFAN",
+          "wed": "RAYYAN",
+          "thu": "AFFAN",
+          "fri": "M HAMZA",
+          "sat": "RAYYAN"
+        },
+        {
+          "id": "slot-rf-2",
+          "time": "11:45 AM - 12:30 PM",
+          "isBreak": false,
+          "mon": "HOORAIN",
+          "tue": "ANAYA",
+          "wed": "HOORAIN",
+          "thu": "ANAYA",
+          "fri": "ZAINAB",
+          "sat": "ANAYA"
+        },
+        {
+          "id": "slot-rf-3",
+          "time": "12:30 PM - 01:15 PM",
+          "isBreak": false,
+          "mon": "M BILAL",
+          "tue": "MUSTAFA",
+          "wed": "M BILAL",
+          "thu": "MUSTAFA",
+          "fri": "AFFAN",
+          "sat": ""
+        },
+        {
+          "id": "slot-rf-4",
+          "time": "01:15 PM - 01:45 PM",
+          "isBreak": true,
+          "mon": "PRAYER / LUNCH BREAK",
+          "tue": "PRAYER / LUNCH BREAK",
+          "wed": "PRAYER / LUNCH BREAK",
+          "thu": "PRAYER / LUNCH BREAK",
+          "fri": "PRAYER / LUNCH BREAK",
+          "sat": "PRAYER / LUNCH BREAK"
+        },
+        {
+          "id": "slot-rf-5",
+          "time": "01:45 PM - 02:30 PM",
+          "isBreak": false,
+          "mon": "DANIYAL",
+          "tue": "AYESHA",
+          "wed": "DANIYAL",
+          "thu": "AYESHA",
+          "fri": "AYESHA",
+          "sat": ""
+        },
+        {
+          "id": "slot-rf-6",
+          "time": "02:30 PM - 03:15 PM",
+          "isBreak": false,
+          "mon": "HASHIR",
+          "tue": "SARAH",
+          "wed": "HASHIR",
+          "thu": "SARAH",
+          "fri": "SARAH",
+          "sat": ""
+        }
+      ]
+    },
+    "MS VEENGAS": {
+      "key": "MS VEENGAS",
+      "title": "MS. VEENGAS (OT)",
+      "shift": "01:00 PM TO 06:30 PM",
+      "branch": "MAIN PECHS BRANCH",
+      "department": "Occupational Therapy (OT)",
+      "slots": [
+        {
+          "id": "slot-vg-1",
+          "time": "01:00 PM - 01:45 PM",
+          "isBreak": false,
+          "mon": "KABIR",
+          "tue": "EMAAN",
+          "wed": "KABIR",
+          "thu": "EMAAN",
+          "fri": "EMAAN",
+          "sat": ""
+        },
+        {
+          "id": "slot-vg-2",
+          "time": "01:45 PM - 02:30 PM",
+          "isBreak": false,
+          "mon": "FAIZAN",
+          "tue": "AZAAN",
+          "wed": "FAIZAN",
+          "thu": "AZAAN",
+          "fri": "AZAAN",
+          "sat": ""
+        },
+        {
+          "id": "slot-vg-3",
+          "time": "02:30 PM - 03:00 PM",
+          "isBreak": true,
+          "mon": "LUNCH BREAK",
+          "tue": "LUNCH BREAK",
+          "wed": "LUNCH BREAK",
+          "thu": "LUNCH BREAK",
+          "fri": "LUNCH BREAK",
+          "sat": "LUNCH BREAK"
+        },
+        {
+          "id": "slot-vg-4",
+          "time": "03:00 PM - 03:45 PM",
+          "isBreak": false,
+          "mon": "ZAIN",
+          "tue": "MEERAB",
+          "wed": "ZAIN",
+          "thu": "MEERAB",
+          "fri": "MEERAB",
+          "sat": ""
+        },
+        {
+          "id": "slot-vg-5",
+          "time": "03:45 PM - 04:30 PM",
+          "isBreak": false,
+          "mon": "OMAR",
+          "tue": "ROHAAN",
+          "wed": "OMAR",
+          "thu": "ROHAAN",
+          "fri": "ROHAAN",
+          "sat": ""
+        }
+      ]
+    },
+    "MS WAIZAH": {
+      "key": "MS WAIZAH",
+      "title": "MS. WAIZAH (BT)",
+      "shift": "12:00 PM TO 05:30 PM",
+      "branch": "MAIN PECHS BRANCH",
+      "department": "Behavioral Therapy (BT)",
+      "slots": [
+        {
+          "id": "slot-wz-1",
+          "time": "12:00 PM - 12:45 PM",
+          "isBreak": false,
+          "mon": "ARISHA",
+          "tue": "DAWOOD",
+          "wed": "ARISHA",
+          "thu": "DAWOOD",
+          "fri": "DAWOOD",
+          "sat": "EVALUATION"
+        },
+        {
+          "id": "slot-wz-2",
+          "time": "12:45 PM - 01:30 PM",
+          "isBreak": false,
+          "mon": "IBRAHIM",
+          "tue": "SHAHVEER",
+          "wed": "IBRAHIM",
+          "thu": "SHAHVEER",
+          "fri": "SHAHVEER",
+          "sat": ""
+        },
+        {
+          "id": "slot-wz-3",
+          "time": "01:30 PM - 02:00 PM",
+          "isBreak": true,
+          "mon": "PRAYER / BREAK",
+          "tue": "PRAYER / BREAK",
+          "wed": "PRAYER / BREAK",
+          "thu": "PRAYER / BREAK",
+          "fri": "PRAYER / BREAK",
+          "sat": "PRAYER / BREAK"
+        },
+        {
+          "id": "slot-wz-4",
+          "time": "02:00 PM - 02:45 PM",
+          "isBreak": false,
+          "mon": "M TAHIR",
+          "tue": "AYESHA",
+          "wed": "M TAHIR",
+          "thu": "AYESHA",
+          "fri": "M TAHIR",
+          "sat": ""
+        },
+        {
+          "id": "slot-wz-5",
+          "time": "02:45 PM - 03:30 PM",
+          "isBreak": false,
+          "mon": "ALIYAN",
+          "tue": "MANAHIL",
+          "wed": "ALIYAN",
+          "thu": "MANAHIL",
+          "fri": "ALIYAN",
+          "sat": ""
+        }
+      ]
+    }
+  },
+  "users": {
+    "admin": {
+      "username": "admin",
+      "name": "System Administrator",
+      "pass": "admin123",
+      "role": "admin",
+      "title": "Executive Admin",
+      "staffKey": "ALL",
+      "avatarInitials": "SA",
+      "dept": "Clinical Management",
+      "branch": "Johar Branch (Main Branch)",
+      "shiftStart": "09:00",
+      "shiftEnd": "17:00"
+    },
+    "zohaib": {
+      "username": "zohaib",
+      "name": "Zohaib Ali",
+      "pass": "admin123",
+      "role": "admin",
+      "title": "Branch Manager",
+      "staffKey": "ALL",
+      "avatarInitials": "ZA"
+    },
+    "admin2": {
+      "username": "admin2",
+      "name": "Admin Officer 02",
+      "pass": "admin123",
+      "role": "admin",
+      "title": "Assistant Manager",
+      "staffKey": "ALL",
+      "avatarInitials": "A2"
+    },
+    "admin3": {
+      "username": "admin3",
+      "name": "Admin Officer 03",
+      "pass": "admin123",
+      "role": "admin",
+      "title": "Operations Admin",
+      "staffKey": "ALL",
+      "avatarInitials": "A3"
+    },
+    "admin4": {
+      "username": "admin4",
+      "name": "Admin Officer 04",
+      "pass": "admin123",
+      "role": "admin",
+      "title": "Desk Administrator",
+      "staffKey": "ALL",
+      "avatarInitials": "A4"
+    },
+    "shawana": {
+      "username": "shawana",
+      "name": "Ms. Shawana (OT)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Head Occupational Therapist",
+      "staffKey": "MS SHAWANA",
+      "avatarInitials": "SH",
+      "dept": "Occupational Therapy",
+      "branch": "Johar Branch (Main Branch)",
+      "shiftStart": "09:00",
+      "shiftEnd": "17:00"
+    },
+    "farhana": {
+      "username": "farhana",
+      "name": "Ms. Farhana (ST)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Speech Therapist",
+      "staffKey": "MS FARHANA ST",
+      "avatarInitials": "FH"
+    },
+    "asim": {
+      "username": "asim",
+      "name": "Dr. Asim (Psychologist)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Clinical Psychologist",
+      "staffKey": "DR ASIM",
+      "avatarInitials": "DA",
+      "dept": "Clinical Psychology",
+      "branch": "Johar Branch (Main Branch)",
+      "shiftStart": "10:00",
+      "shiftEnd": "18:00"
+    },
+    "hira": {
+      "username": "hira",
+      "name": "Ms. Hira (PT)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Physiotherapist",
+      "staffKey": "MS HIRA PT",
+      "avatarInitials": "HR",
+      "dept": "Physiotherapy",
+      "branch": "Johar Branch (Main Branch)",
+      "shiftStart": "09:30",
+      "shiftEnd": "17:30"
+    },
+    "rafia": {
+      "username": "rafia",
+      "name": "Ms. Rafia (OT)",
+      "pass": "123",
+      "role": "staff",
+      "title": "Occupational Therapist",
+      "staffKey": "MS RAFIA",
+      "avatarInitials": "RF"
+    },
+    "veengas": {
+      "username": "veengas",
+      "name": "Ms. Veengas (OT)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Occupational Therapist",
+      "staffKey": "MS VEENGAS",
+      "avatarInitials": "VG"
+    },
+    "waizah": {
+      "username": "waizah",
+      "name": "Ms. Waizah (BT)",
+      "pass": "staff123",
+      "role": "staff",
+      "title": "Behavioral Therapist",
+      "staffKey": "MS WAIZAH",
+      "avatarInitials": "WZ"
+    }
+  },
+  "attendanceLogs": [],
+  "patientAttendance": {},
+  "auditLogs": [],
+  "lastUpdated": "2026-09-18T04:37:09.531Z",
+  "lastModifiedBy": "System"
+}

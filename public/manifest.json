@@ -1,0 +1,48 @@
+{
+  "id": "/",
+  "name": "Therapy Hub Portal - Clinical ERP & Attendance",
+  "short_name": "TherapyHub",
+  "description": "Clinical scheduling, patient session attendance, therapist roster management, and staff geofenced attendance portal for Therapy Hub.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "lang": "en-US",
+  "categories": ["medical", "productivity", "health", "business"],
+  "icons": [
+    {
+      "src": "/therapy-hub-logo.jpg",
+      "sizes": "192x192 256x256 384x384 512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/therapy-hub-logo.jpg",
+      "sizes": "192x192 256x256 384x384 512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mark Attendance",
+      "short_name": "Attendance",
+      "description": "Quick check-in with GPS verification",
+      "url": "/?tab=attendance"
+    },
+    {
+      "name": "Master Rosters",
+      "short_name": "Roster",
+      "description": "View therapist schedules & bookings",
+      "url": "/?tab=schedules"
+    },
+    {
+      "name": "Clinic ERP & Billing",
+      "short_name": "ERP",
+      "description": "Petty cash, invoicing & receipts",
+      "url": "/?tab=erp"
+    }
+  ]
+}
