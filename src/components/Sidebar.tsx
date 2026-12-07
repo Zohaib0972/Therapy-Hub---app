@@ -250,12 +250,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-1 rounded-xl bg-white shadow-sm border border-slate-200 flex items-center justify-center shrink-0">
-              <<img
+              <img
   src="/Therapy-Hub---app/therapy-hub-logo.jpg"
   alt="Therapy Hub - All Therapies Under One Roof"
-  referrerPolicy="no-referrer"
-  className="h-14 sm:h-16 w-auto object-contain"
-/>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
