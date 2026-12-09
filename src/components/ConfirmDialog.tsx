@@ -8,7 +8,7 @@ export interface ConfirmDialogState {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'info';
-  onConfirm: () => void;
+  onConfirm: () => void;onClick={() => {
 }
 
 interface ConfirmDialogProps {
@@ -98,8 +98,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ state, onClose, th
   state.onConfirm();
   onClose();
 }}
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-lg cursor-pointer ${
+className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-lg cursor-pointer ${
               isDanger
                 ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950/50'
                 : isWarning
