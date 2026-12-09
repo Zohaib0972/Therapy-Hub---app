@@ -8,7 +8,7 @@ export interface ConfirmDialogState {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'info';
-  onConfirm: () => void;onClick={() => {
+  onConfirm: () => void;
 }
 
 interface ConfirmDialogProps {
