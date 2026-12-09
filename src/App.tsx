@@ -106,7 +106,6 @@ import {
   pushSchedulesToServer,
   pushUsersToServer,
   pushWaitlistToServer,
-  ,
   pushClientProfilesToServer,
   pushAnnouncementsToServer,
   syncPatientAttendanceMutation,
