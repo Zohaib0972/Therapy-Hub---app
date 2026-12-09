@@ -95,8 +95,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ state, onClose, th
           <button
             type="button"
             onClick={() => {
-              state.onConfirm();
-              onClose();
+  state.onConfirm();
+  onClose();
+}}
             }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-lg cursor-pointer ${
               isDanger
