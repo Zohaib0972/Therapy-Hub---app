@@ -106,7 +106,7 @@ import {
   pushSchedulesToServer,
   pushUsersToServer,
   pushWaitlistToServer,
-  pushReceiptsToServer,
+  ,
   pushClientProfilesToServer,
   pushAnnouncementsToServer,
   syncPatientAttendanceMutation,
@@ -1211,7 +1211,7 @@ export default function App() {
       pushSchedulesToServer(nextSchedules, undefined, currentUser?.name);
     }
 
-    pushReceiptsToServer(nextReceipts, nextProfiles, currentUser?.name);
+    (nextReceipts, nextProfiles, currentUser?.name);
     pushUsersToServer(nextUsers, undefined, currentUser?.name);
 
     return { receipt: canonicalReceipt, parentUser, isNewAccount };
