@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/Therapy-Hub---app/',
+    base: process.env.CAPACITOR_BUILD ? './' : '/Therapy-Hub---app/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
