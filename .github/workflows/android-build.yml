@@ -21,6 +21,8 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build web app
+        env:
+          CAPACITOR_BUILD: 'true'
         run: npm run build
 
       - name: Setup Java
