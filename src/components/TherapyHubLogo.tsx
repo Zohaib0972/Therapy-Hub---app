@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PortalTheme } from '../types';
-
+import therapyHubLogo from '../assets/images/therapy_hub_logo_1789477486381.jpg';
 interface TherapyHubLogoProps {
   variant?: 'full' | 'compact' | 'icon' | 'badge';
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -41,7 +41,7 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
           }`}
         >
           <img
-            src="/therapy-hub-logo.jpg"
+            src={therapyHubLogo}"
             alt="Therapy Hub - All Therapies Under One Roof"
             referrerPolicy="no-referrer"
             className={`${imgHeightClass} w-auto object-contain rounded-lg`}
