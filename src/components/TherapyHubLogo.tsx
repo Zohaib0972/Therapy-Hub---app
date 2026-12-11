@@ -41,7 +41,7 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
           }`}
         >
           <img
-            src={therapyHubLogo}"
+            src={therapyHubLogo}
             alt="Therapy Hub - All Therapies Under One Roof"
             referrerPolicy="no-referrer"
             className={`${imgHeightClass} w-auto object-contain rounded-lg`}
