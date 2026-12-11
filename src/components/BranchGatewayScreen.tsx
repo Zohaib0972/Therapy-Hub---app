@@ -66,7 +66,7 @@ export const BranchGatewayScreen: React.FC<BranchGatewayScreenProps> = ({
             }`}
           >
             <img
-  src={therapyHubLogo}"
+  src={therapyHubLogo}
   alt="Therapy Hub - All Therapies Under One Roof"
   referrerPolicy="no-referrer"
   className="h-16 sm:h-20 w-auto object-contain"
