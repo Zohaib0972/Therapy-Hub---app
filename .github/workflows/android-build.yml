@@ -45,24 +45,16 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
-          node -e '
-            const fs = require("fs");
-            const gradlePath = "android/app/build.gradle";
-            let content = fs.readFileSync(gradlePath, "utf8");
-            const resolutionBlock = `
-configurations.all {
-    resolutionStrategy {
-        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
-    }
-}
-`;
-            if (!content.includes("force \"org.jetbrains.kotlin:kotlin-stdlib:1.8.22\"")) {
-              content = content + "\n" + resolutionBlock;
-              fs.writeFileSync(gradlePath, content, "utf8");
-            }
-          '
+          cat << 'EOF' >> android/app/build.gradle
+
+          configurations.all {
+              resolutionStrategy {
+                  force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
+                  force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
+                  force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
+              }
+          }
+          EOF
 
       - name: Build debug APK
         run: |
@@ -75,4 +67,3 @@ configurations.all {
         with:
           name: therapy-hub-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-```[cite: 4, 6, 8]
