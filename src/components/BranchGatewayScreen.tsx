@@ -11,7 +11,7 @@ import {
   Users,
   KeyRound,
 } from 'lucide-react';
-import { PortalTheme } from '../types';
+import therapyHubLogo from '../assets/images/therapy_hub_logo_1789477486381.jpg';
 
 interface BranchGatewayScreenProps {
   onSelectBranch: (branchId: 'johar' | 'pechs') => void;
