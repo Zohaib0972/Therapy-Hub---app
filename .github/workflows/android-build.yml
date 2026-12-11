@@ -31,6 +31,10 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
+        with:
+          cmdline-version: '16.0'
+          api-level: 34
+          build-tools: '34.0.0'
 
       - name: Initialize and sync Capacitor Android
         run: |
