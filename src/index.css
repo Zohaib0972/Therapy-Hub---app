@@ -1,4 +1,77 @@
 @import "tailwindcss";
+@layer components {
+  /* Pre-login logo frame: Johar Branch, PECHS Branch & Parent Portal */
+  .portal-logo-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 96px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border-radius: 16px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .portal-logo-box img {
+    max-height: 72px;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Post-login top header spacing & overlap protection */
+  .portal-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .portal-header-title {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .portal-badge,
+  .portal-header button {
+    flex-shrink: 0;
+  }
+
+  /* Post-login cards (e.g. System Administrator) */
+  .portal-card-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .portal-card-logo {
+    width: 96px;
+    height: 64px;
+    padding: 8px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .portal-card-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+}
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
