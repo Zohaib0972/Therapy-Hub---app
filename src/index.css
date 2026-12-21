@@ -1,11 +1,11 @@
 @import "tailwindcss";
 @layer utilities {
   .safe-top {
-    padding-top: max(12px, env(safe-area-inset-top));
+    padding-top: max(38px, env(safe-area-inset-top));
   }
 
   .safe-bottom {
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-bottom: max(38px, env(safe-area-inset-bottom));
   }
 }
 @layer components {
@@ -39,8 +39,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
+    gap: 38px;
+    padding: 38px 16px;
     margin-bottom: 16px;
     border-radius: 16px;
   }
