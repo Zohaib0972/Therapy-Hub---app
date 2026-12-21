@@ -1,5 +1,15 @@
 @import "tailwindcss";
+@layer utilities {
+  .safe-top {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+
+  .safe-bottom {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
 @layer components {
+  
   /* Pre-login logo frame: Johar Branch, PECHS Branch & Parent Portal */
   .portal-logo-box {
     display: flex;
