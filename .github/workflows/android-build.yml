@@ -47,7 +47,8 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
-          cat << 'EOF' >> android/app/build.gradle
+          if ! grep -q "force \"org.jetbrains.kotlin:kotlin-stdlib:1.8.22\"" android/app/build.gradle; then
+            cat << 'EOF' >> android/app/build.gradle
 
           configurations.all {
               resolutionStrategy {
@@ -57,37 +58,100 @@ jobs:
               }
           }
           EOF
+          fi
+
       - name: Generate Android app launcher icons
         run: |
+          set -e
           SRC="src/assets/images/therapy_hub_logo_1789477486381.jpg"
-          RES="android/app/src/main/res"
-          if command -v convert >/dev/null 2>&1; then
-            convert "$SRC" -resize 48x48^ -gravity center -extent 48x48 "$RES/mipmap-mdpi/ic_launcher.png"
-            convert "$SRC" -resize 48x48^ -gravity center -extent 48x48 "$RES/mipmap-mdpi/ic_launcher_round.png"
-            convert "$SRC" -resize 108x108^ -gravity center -extent 108x108 "$RES/mipmap-mdpi/ic_launcher_foreground.png"
-
-            convert "$SRC" -resize 72x72^ -gravity center -extent 72x72 "$RES/mipmap-hdpi/ic_launcher.png"
-            convert "$SRC" -resize 72x72^ -gravity center -extent 72x72 "$RES/mipmap-hdpi/ic_launcher_round.png"
-            convert "$SRC" -resize 162x162^ -gravity center -extent 162x162 "$RES/mipmap-hdpi/ic_launcher_foreground.png"
-
-            convert "$SRC" -resize 96x96^ -gravity center -extent 96x96 "$RES/mipmap-xhdpi/ic_launcher.png"
-            convert "$SRC" -resize 96x96^ -gravity center -extent 96x96 "$RES/mipmap-xhdpi/ic_launcher_round.png"
-            convert "$SRC" -resize 216x216^ -gravity center -extent 216x216 "$RES/mipmap-xhdpi/ic_launcher_foreground.png"
-
-            convert "$SRC" -resize 144x144^ -gravity center -extent 144x144 "$RES/mipmap-xxhdpi/ic_launcher.png"
-            convert "$SRC" -resize 144x144^ -gravity center -extent 144x144 "$RES/mipmap-xxhdpi/ic_launcher_round.png"
-            convert "$SRC" -resize 324x324^ -gravity center -extent 324x324 "$RES/mipmap-xxhdpi/ic_launcher_foreground.png"
-
-            convert "$SRC" -resize 192x192^ -gravity center -extent 192x192 "$RES/mipmap-xxxhdpi/ic_launcher.png"
-            convert "$SRC" -resize 192x192^ -gravity center -extent 192x192 "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
-            convert "$SRC" -resize 432x432^ -gravity center -extent 432x432 "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png"
-          else
-            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-              cp "$SRC" "$RES/$d/ic_launcher.png"
-              cp "$SRC" "$RES/$d/ic_launcher_round.png"
-              cp "$SRC" "$RES/$d/ic_launcher_foreground.png"
-            done
+          if [ ! -f "$SRC" ] && [ -f "public/therapy-hub-logo.jpg" ]; then
+            SRC="public/therapy-hub-logo.jpg"
           fi
+          test -f "$SRC"
+
+          RES="android/app/src/main/res"
+
+          # Remove conflicting WebP launcher icons if present
+          rm -f "$RES"/mipmap-*/ic_launcher.webp "$RES"/mipmap-*/ic_launcher_round.webp
+
+          if ! command -v convert >/dev/null 2>&1 && ! command -v magick >/dev/null 2>&1; then
+            sudo apt-get update -y && sudo apt-get install -y imagemagick || true
+          fi
+
+          generate_with_imagemagick() {
+            local BIN="$1"
+            generate_density() {
+              local D="$1"
+              local ICON_SZ="$2"
+              local FG_SZ="$3"
+              local DIR="$RES/$D"
+              mkdir -p "$DIR"
+
+              "$BIN" "$SRC" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" -strip PNG24:"$DIR/ic_launcher.png"
+              "$BIN" "$SRC" -auto-orient -resize "${ICON_SZ}x${ICON_SZ}^" -gravity center -extent "${ICON_SZ}x${ICON_SZ}" -strip PNG24:"$DIR/ic_launcher_round.png"
+
+              # Safe-zone foreground for adaptive icons (~66% inner canvas)
+              local INNER=$((FG_SZ * 66 / 100))
+              "$BIN" "$SRC" -auto-orient -resize "${INNER}x${INNER}" -background none -gravity center -extent "${FG_SZ}x${FG_SZ}" -strip PNG32:"$DIR/ic_launcher_foreground.png"
+            }
+
+            generate_density "mipmap-mdpi"    48  108
+            generate_density "mipmap-hdpi"    72  162
+            generate_density "mipmap-xhdpi"   96  216
+            generate_density "mipmap-xxhdpi"  144 324
+            generate_density "mipmap-xxxhdpi" 192 432
+          }
+
+          if command -v magick >/dev/null 2>&1; then
+            generate_with_imagemagick "magick"
+          elif command -v convert >/dev/null 2>&1; then
+            generate_with_imagemagick "convert"
+          else
+            python3 - << 'PYEOF'
+          import os, sys
+          try:
+              from PIL import Image, ImageOps
+          except ImportError:
+              import subprocess
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
+              from PIL import Image, ImageOps
+
+          src = os.environ.get("SRC") or "src/assets/images/therapy_hub_logo_1789477486381.jpg"
+          if not os.path.exists(src) and os.path.exists("public/therapy-hub-logo.jpg"):
+              src = "public/therapy-hub-logo.jpg"
+
+          res = "android/app/src/main/res"
+          img = ImageOps.exif_transpose(Image.open(src)).convert("RGBA")
+
+          densities = [
+              ("mipmap-mdpi",    48,  108),
+              ("mipmap-hdpi",    72,  162),
+              ("mipmap-xhdpi",   96,  216),
+              ("mipmap-xxhdpi",  144, 324),
+              ("mipmap-xxxhdpi", 192, 432),
+          ]
+
+          for d, icon_sz, fg_sz in densities:
+              out_dir = os.path.join(res, d)
+              os.makedirs(out_dir, exist_ok=True)
+
+              launcher = ImageOps.fit(img.convert("RGB"), (icon_sz, icon_sz), method=Image.Resampling.LANCZOS)
+              launcher.save(os.path.join(out_dir, "ic_launcher.png"), format="PNG")
+              launcher.save(os.path.join(out_dir, "ic_launcher_round.png"), format="PNG")
+
+              inner = max(1, fg_sz * 66 // 100)
+              fg_src = img.copy()
+              fg_src.thumbnail((inner, inner), Image.Resampling.LANCZOS)
+              canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              offset = ((fg_sz - fg_src.width) // 2, (fg_sz - fg_src.height) // 2)
+              canvas.paste(fg_src, offset, fg_src if fg_src.mode == "RGBA" else None)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), format="PNG")
+          PYEOF
+          fi
+
+          # Verify PNG signatures
+          file "$RES"/mipmap-*/ic_launcher*.png
+
       - name: Build debug APK
         run: |
           cd android
