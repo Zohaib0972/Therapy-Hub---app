@@ -8,6 +8,9 @@ import {
   getDocs,
   onSnapshot,
   getDocFromServer,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -20,7 +23,6 @@ import type {
   TherapistSchedule,
 } from './types';
 
-// Initialize Firebase App singleton
 export const app =
   getApps().length > 0
     ? getApp()
@@ -33,24 +35,68 @@ export const app =
         appId: firebaseConfig.appId,
       });
 
-// Initialize Firestore with specific database ID if configured
-export const db: Firestore = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+function createFirestoreInstance(): Firestore {
+  try {
+    const settings = {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    };
+    return firebaseConfig.firestoreDatabaseId
+      ? initializeFirestore(app, settings, firebaseConfig.firestoreDatabaseId)
+      : initializeFirestore(app, settings);
+  } catch {
+    return firebaseConfig.firestoreDatabaseId
+      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+      : getFirestore(app);
+  }
+}
+
+export const db: Firestore = createFirestoreInstance();
 
 export interface CloudWriteResult {
   ok: boolean;
   error?: string;
+  queued?: boolean;
+}
+
+const PENDING_QUEUE_KEY = 'th_firestore_pending_queue_v1';
+
+interface PendingOp {
+  type: 'set' | 'delete';
+  col: string;
+  id: string;
+  data?: Record<string, any>;
+  queuedAt: string;
 }
 
 function isNetworkOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/**
- * Recursively removes `undefined` fields so Firestore `setDoc` never rejects
- * objects with optional undefined properties.
- */
+function readQueue(): PendingOp[] {
+  try {
+    const raw = localStorage.getItem(PENDING_QUEUE_KEY);
+    return raw ? (JSON.parse(raw) as PendingOp[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQueue(queue: PendingOp[]): void {
+  try {
+    localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(queue.slice(-200)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function enqueueOp(op: PendingOp): void {
+  const queue = readQueue().filter((item) => !(item.col === op.col && item.id === op.id && op.type === 'delete'));
+  queue.push(op);
+  writeQueue(queue);
+}
+
 function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) {
     return value.map((item) => stripUndefined(item)) as unknown as T;
@@ -69,32 +115,92 @@ function stripUndefined<T>(value: T): T {
 
 function logFirestoreFailure(operationType: string, path: string, err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  const info = {
-    error: msg,
-    operationType,
-    path,
-    projectId: firebaseConfig.projectId,
-  };
-  console.warn('[Firestore]', JSON.stringify(info));
+  console.warn('[Firestore]', JSON.stringify({ error: msg, operationType, path, projectId: firebaseConfig.projectId }));
   return msg;
 }
 
-// Critical connection verification as prescribed in Firebase skill
+async function setDocWithQueue(col: string, id: string, payload: Record<string, any>): Promise<CloudWriteResult> {
+  const clean = stripUndefined({
+    ...payload,
+    updatedAt: payload.updatedAt || new Date().toISOString(),
+  });
+
+  if (isNetworkOffline()) {
+    enqueueOp({ type: 'set', col, id, data: clean, queuedAt: new Date().toISOString() });
+    return { ok: false, queued: true, error: 'Device is offline (queued for sync)' };
+  }
+
+  try {
+    await setDoc(doc(db, col, id), clean, { merge: true });
+    return { ok: true };
+  } catch (err) {
+    enqueueOp({ type: 'set', col, id, data: clean, queuedAt: new Date().toISOString() });
+    return { ok: false, queued: true, error: logFirestoreFailure('write', `${col}/${id}`, err) };
+  }
+}
+
+async function deleteDocWithQueue(col: string, id: string): Promise<CloudWriteResult> {
+  if (!id) return { ok: true };
+
+  if (isNetworkOffline()) {
+    enqueueOp({ type: 'delete', col, id, queuedAt: new Date().toISOString() });
+    return { ok: false, queued: true, error: 'Device is offline (delete queued)' };
+  }
+
+  try {
+    await deleteDoc(doc(db, col, id));
+    return { ok: true };
+  } catch (err) {
+    enqueueOp({ type: 'delete', col, id, queuedAt: new Date().toISOString() });
+    return { ok: false, queued: true, error: logFirestoreFailure('delete', `${col}/${id}`, err) };
+  }
+}
+
+export async function flushPendingCloudSync(): Promise<number> {
+  if (isNetworkOffline()) return 0;
+  const queue = readQueue();
+  if (queue.length === 0) return 0;
+
+  const remaining: PendingOp[] = [];
+  let flushed = 0;
+
+  for (const op of queue) {
+    try {
+      if (op.type === 'delete') {
+        await deleteDoc(doc(db, op.col, op.id));
+      } else if (op.data) {
+        await setDoc(doc(db, op.col, op.id), op.data, { merge: true });
+      }
+      flushed += 1;
+    } catch {
+      remaining.push(op);
+    }
+  }
+
+  writeQueue(remaining);
+  return flushed;
+}
+
 export async function testFirestoreConnection(): Promise<boolean> {
   if (isNetworkOffline()) return false;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
+    await flushPendingCloudSync();
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore offline status:', error.message);
       return false;
     }
     return true;
   }
 }
 
-// Immediately trigger non-blocking connection verification
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    flushPendingCloudSync().catch(() => {});
+  });
+}
+
 testFirestoreConnection().catch(() => {});
 
 // ==========================================
@@ -104,72 +210,45 @@ export async function upsertScheduleInFirestore(
   therapistKey: string,
   sched: TherapistSchedule
 ): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!therapistKey || !sched || typeof sched !== 'object') {
-      return { ok: false, error: 'Invalid schedule payload' };
-    }
-    const cleanSched = stripUndefined({
-      ...sched,
-      title: sched.title || therapistKey,
-      slots: (sched.slots || []).map((s) => ({
-        ...s,
-        syncStatus: 'synced',
-      })),
-      updatedAt: new Date().toISOString(),
-    });
-    await setDoc(doc(db, 'schedules', therapistKey), cleanSched, { merge: true });
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', `schedules/${therapistKey}`, err) };
+  if (!therapistKey || !sched || typeof sched !== 'object') {
+    return { ok: false, error: 'Invalid schedule payload' };
   }
+  return setDocWithQueue('schedules', therapistKey, {
+    ...sched,
+    title: sched.title || therapistKey,
+    slots: (sched.slots || []).map((s) => ({ ...s, syncStatus: 'synced' })),
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 export async function saveSchedulesToFirestore(schedules: Record<string, any>): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!schedules || typeof schedules !== 'object') return { ok: true };
-    const promises = Object.entries(schedules).map(([key, sched]) => {
-      if (!sched || typeof sched !== 'object') return Promise.resolve();
-      const cleanSched = stripUndefined({
-        ...sched,
-        title: sched.title || key,
-        updatedAt: new Date().toISOString(),
-      });
-      return setDoc(doc(db, 'schedules', key), cleanSched, { merge: true });
-    });
-    await Promise.all(promises);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', 'schedules', err) };
-  }
+  if (!schedules || typeof schedules !== 'object') return { ok: true };
+  const results = await Promise.all(
+    Object.entries(schedules).map(([key, sched]) =>
+      sched && typeof sched === 'object' ? upsertScheduleInFirestore(key, sched) : Promise.resolve({ ok: true })
+    )
+  );
+  const failed = results.find((r) => !r.ok);
+  return failed || { ok: true };
 }
 
 export async function fetchSchedulesFromFirestore(): Promise<Record<string, any> | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'schedules'));
-    if (snap.empty) return null;
     const map: Record<string, any> = {};
     snap.forEach((d) => {
       map[d.id] = d.data();
     });
-    return Object.keys(map).length > 0 ? map : null;
+    return map;
   } catch (err) {
-    console.warn('[Firestore] Schedules fetch notice (falling back to server/local storage):', err);
+    console.warn('[Firestore] Schedules fetch notice:', err);
     return null;
   }
 }
 
 export async function deleteScheduleFromFirestore(key: string): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!key) return { ok: true };
-    await deleteDoc(doc(db, 'schedules', key));
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('delete', `schedules/${key}`, err) };
-  }
+  return deleteDocWithQueue('schedules', key);
 }
 
 // ==========================================
@@ -178,7 +257,7 @@ export async function deleteScheduleFromFirestore(key: string): Promise<CloudWri
 function toFirestoreStaffAttendanceDoc(log: AttendanceLog) {
   return stripUndefined({
     ...log,
-    staffName: log.empName || 'Clinical Staff', // Required by firestore.rules line 55
+    staffName: log.empName || 'Clinical Staff',
     staffKey: log.empId || '',
     geofenceVerified: Boolean(log.verified),
     syncStatus: 'synced',
@@ -198,51 +277,28 @@ function fromFirestoreStaffAttendanceDoc(id: string, data: any): AttendanceLog {
 }
 
 export async function upsertStaffAttendanceLogInFirestore(log: AttendanceLog): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!log || !log.id) return { ok: false, error: 'Missing log ID' };
-    await setDoc(doc(db, 'staff_attendance', log.id), toFirestoreStaffAttendanceDoc(log), { merge: true });
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', `staff_attendance/${log?.id}`, err) };
-  }
+  if (!log || !log.id) return { ok: false, error: 'Missing log ID' };
+  return setDocWithQueue('staff_attendance', log.id, toFirestoreStaffAttendanceDoc(log));
 }
 
 export async function deleteStaffAttendanceLogInFirestore(logId: string): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!logId) return { ok: true };
-    await deleteDoc(doc(db, 'staff_attendance', logId));
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('delete', `staff_attendance/${logId}`, err) };
-  }
+  return deleteDocWithQueue('staff_attendance', logId);
 }
 
 export async function saveStaffAttendanceToFirestore(logs: AttendanceLog[]): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!Array.isArray(logs)) return { ok: true };
-    const promises = logs.map((log) => {
-      if (!log || !log.id) return Promise.resolve();
-      return setDoc(doc(db, 'staff_attendance', log.id), toFirestoreStaffAttendanceDoc(log), { merge: true });
-    });
-    await Promise.all(promises);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', 'staff_attendance', err) };
-  }
+  if (!Array.isArray(logs)) return { ok: true };
+  const results = await Promise.all(
+    logs.map((log) => (log && log.id ? upsertStaffAttendanceLogInFirestore(log) : Promise.resolve({ ok: true })))
+  );
+  return results.find((r) => !r.ok) || { ok: true };
 }
 
 export async function fetchStaffAttendanceFromFirestore(): Promise<AttendanceLog[] | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'staff_attendance'));
-    if (snap.empty) return null;
     const logs: AttendanceLog[] = [];
-    snap.forEach((d) => {
-      logs.push(fromFirestoreStaffAttendanceDoc(d.id, d.data()));
-    });
+    snap.forEach((d) => logs.push(fromFirestoreStaffAttendanceDoc(d.id, d.data())));
     return logs;
   } catch (err) {
     console.warn('[Firestore] Staff attendance fetch notice:', err);
@@ -256,58 +312,40 @@ export async function fetchStaffAttendanceFromFirestore(): Promise<AttendanceLog
 export async function upsertPatientAttendanceRecordInFirestore(
   rec: PatientAttendanceRecord
 ): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!rec || !rec.id) return { ok: false, error: 'Missing record ID' };
-    const cleanRec = stripUndefined({
-      ...rec,
-      patientName: rec.patientName || 'Patient', // Required by firestore.rules line 37
-      syncStatus: 'synced',
-      updatedAt: new Date().toISOString(),
-    });
-    await setDoc(doc(db, 'patient_attendance', rec.id), cleanRec, { merge: true });
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', `patient_attendance/${rec?.id}`, err) };
-  }
+  if (!rec || !rec.id) return { ok: false, error: 'Missing record ID' };
+  return setDocWithQueue('patient_attendance', rec.id, {
+    ...rec,
+    patientName: rec.patientName || 'Patient',
+    syncStatus: 'synced',
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 export async function savePatientAttendanceToFirestore(
   records: Record<string, any>
 ): Promise<CloudWriteResult> {
-  if (isNetworkOffline()) return { ok: false, error: 'Device is offline' };
-  try {
-    if (!records || typeof records !== 'object') return { ok: true };
-    const promises = Object.entries(records).map(([id, rec]) => {
-      if (!rec || typeof rec !== 'object') return Promise.resolve();
-      const cleanRec = stripUndefined({
-        ...rec,
-        id: rec.id || id,
-        patientName: rec.patientName || 'Patient',
-        syncStatus: 'synced',
-        updatedAt: new Date().toISOString(),
-      });
-      return setDoc(doc(db, 'patient_attendance', id), cleanRec, { merge: true });
-    });
-    await Promise.all(promises);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: logFirestoreFailure('write', 'patient_attendance', err) };
-  }
+  if (!records || typeof records !== 'object') return { ok: true };
+  const results = await Promise.all(
+    Object.entries(records).map(([id, rec]) =>
+      rec && typeof rec === 'object'
+        ? upsertPatientAttendanceRecordInFirestore({ ...rec, id: rec.id || id })
+        : Promise.resolve({ ok: true })
+    )
+  );
+  return results.find((r) => !r.ok) || { ok: true };
 }
 
 export async function fetchPatientAttendanceFromFirestore(): Promise<Record<string, any> | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'patient_attendance'));
-    if (snap.empty) return null;
     const map: Record<string, any> = {};
     snap.forEach((d) => {
       map[d.id] = { ...d.data(), id: d.data().id || d.id, syncStatus: 'synced' };
     });
-    return Object.keys(map).length > 0 ? map : null;
+    return map;
   } catch (err) {
-    console.warn('[Firestore] Patient attendance fetch notice (falling back to server/local storage):', err);
+    console.warn('[Firestore] Patient attendance fetch notice:', err);
     return null;
   }
 }
@@ -316,85 +354,55 @@ export async function fetchPatientAttendanceFromFirestore(): Promise<Record<stri
 // Users & Waitlist Cloud Sync
 // ==========================================
 export async function saveUsersToFirestore(users: Record<string, any>): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!users || typeof users !== 'object') return;
-    const promises = Object.entries(users).map(([username, user]) => {
-      if (!user || typeof user !== 'object') return Promise.resolve();
-      return setDoc(
-        doc(db, 'users', username),
-        stripUndefined({
-          ...user,
-          updatedAt: new Date().toISOString(),
-        }),
-        { merge: true }
-      );
-    });
-    await Promise.all(promises);
-  } catch (err) {
-    console.warn('[Firestore] Users sync notice:', err);
-  }
+  if (!users || typeof users !== 'object') return;
+  await Promise.all(
+    Object.entries(users).map(([username, user]) =>
+      user && typeof user === 'object'
+        ? setDocWithQueue('users', username, { ...user, updatedAt: new Date().toISOString() })
+        : Promise.resolve()
+    )
+  );
 }
 
 export async function deleteUserFromFirestore(username: string): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!username) return;
-    await deleteDoc(doc(db, 'users', username));
-  } catch (err) {
-    console.warn('[Firestore] Delete user notice:', err);
-  }
+  await deleteDocWithQueue('users', username);
 }
 
 export async function fetchUsersFromFirestore(): Promise<Record<string, any> | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'users'));
-    if (snap.empty) return null;
     const map: Record<string, any> = {};
     snap.forEach((d) => {
       map[d.id] = d.data();
     });
-    return Object.keys(map).length > 0 ? map : null;
+    return map;
   } catch (err) {
-    console.warn('[Firestore] Users fetch notice (falling back to server/local storage):', err);
+    console.warn('[Firestore] Users fetch notice:', err);
     return null;
   }
 }
 
 export async function saveWaitlistToFirestore(waitlist: any[]): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!Array.isArray(waitlist)) return;
-    const promises = waitlist.map((entry) => {
-      if (!entry || !entry.id) return Promise.resolve();
-      return setDoc(
-        doc(db, 'waitlist', entry.id),
-        stripUndefined({
-          ...entry,
-          updatedAt: new Date().toISOString(),
-        }),
-        { merge: true }
-      );
-    });
-    await Promise.all(promises);
-  } catch (err) {
-    console.error('Failed to sync waitlist to Firestore:', err);
-  }
+  if (!Array.isArray(waitlist)) return;
+  await Promise.all(
+    waitlist.map((entry) =>
+      entry && entry.id
+        ? setDocWithQueue('waitlist', entry.id, { ...entry, updatedAt: new Date().toISOString() })
+        : Promise.resolve()
+    )
+  );
 }
 
 export async function fetchWaitlistFromFirestore(): Promise<any[] | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'waitlist'));
-    if (snap.empty) return null;
     const list: any[] = [];
-    snap.forEach((d) => {
-      list.push(d.data());
-    });
+    snap.forEach((d) => list.push(d.data()));
     return list;
   } catch (err) {
-    console.warn('[Firestore] Waitlist fetch notice (falling back to server/local storage):', err);
+    console.warn('[Firestore] Waitlist fetch notice:', err);
     return null;
   }
 }
@@ -403,43 +411,29 @@ export async function fetchWaitlistFromFirestore(): Promise<any[] | null> {
 // Receipts, Client Profiles & Announcements Cloud Sync
 // ==========================================
 export async function saveReceiptsToFirestore(receipts: DualReceiptRecord[]): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!Array.isArray(receipts)) return;
-    await Promise.all(
-      receipts.map((rec) => {
-        if (!rec || !rec.id) return Promise.resolve();
-        return setDoc(
-          doc(db, 'receipts', rec.id),
-          stripUndefined({
+  if (!Array.isArray(receipts)) return;
+  await Promise.all(
+    receipts.map((rec) =>
+      rec && rec.id
+        ? setDocWithQueue('receipts', rec.id, {
             ...rec,
             grn: rec.grn || rec.receiptNo || '',
             receivedFrom: rec.receivedFrom || 'Client',
             updatedAt: new Date().toISOString(),
-          }),
-          { merge: true }
-        );
-      })
-    );
-  } catch (err) {
-    console.warn('[Firestore] Receipts sync notice:', err);
-  }
+          })
+        : Promise.resolve()
+    )
+  );
 }
 
 export async function deleteReceiptFromFirestore(receiptId: string): Promise<void> {
-  if (isNetworkOffline() || !receiptId) return;
-  try {
-    await deleteDoc(doc(db, 'receipts', receiptId));
-  } catch (err) {
-    console.warn('[Firestore] Delete receipt notice:', err);
-  }
+  await deleteDocWithQueue('receipts', receiptId);
 }
 
 export async function fetchReceiptsFromFirestore(): Promise<DualReceiptRecord[] | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'receipts'));
-    if (snap.empty) return null;
     const list: DualReceiptRecord[] = [];
     snap.forEach((d) => list.push(d.data() as DualReceiptRecord));
     return list;
@@ -449,37 +443,26 @@ export async function fetchReceiptsFromFirestore(): Promise<DualReceiptRecord[] 
   }
 }
 
-export async function saveClientProfilesToFirestore(
-  profiles: Record<string, ClientProfile>
-): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!profiles || typeof profiles !== 'object') return;
-    await Promise.all(
-      Object.entries(profiles).map(([grn, profile]) => {
-        if (!profile || !grn) return Promise.resolve();
-        return setDoc(
-          doc(db, 'client_profiles', grn),
-          stripUndefined({
+export async function saveClientProfilesToFirestore(profiles: Record<string, ClientProfile>): Promise<void> {
+  if (!profiles || typeof profiles !== 'object') return;
+  await Promise.all(
+    Object.entries(profiles).map(([grn, profile]) =>
+      profile && grn
+        ? setDocWithQueue('client_profiles', grn, {
             ...profile,
             grn: profile.grn || grn,
             studentName: profile.studentName || profile.guardianName || 'Student',
             updatedAt: new Date().toISOString(),
-          }),
-          { merge: true }
-        );
-      })
-    );
-  } catch (err) {
-    console.warn('[Firestore] Client profiles sync notice:', err);
-  }
+          })
+        : Promise.resolve()
+    )
+  );
 }
 
 export async function fetchClientProfilesFromFirestore(): Promise<Record<string, ClientProfile> | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'client_profiles'));
-    if (snap.empty) return null;
     const map: Record<string, ClientProfile> = {};
     snap.forEach((d) => {
       map[d.id] = d.data() as ClientProfile;
@@ -491,45 +474,30 @@ export async function fetchClientProfilesFromFirestore(): Promise<Record<string,
   }
 }
 
-export async function saveAnnouncementsToFirestore(
-  announcements: ClinicAnnouncement[]
-): Promise<void> {
-  if (isNetworkOffline()) return;
-  try {
-    if (!Array.isArray(announcements)) return;
-    await Promise.all(
-      announcements.map((a) => {
-        if (!a || !a.id) return Promise.resolve();
-        return setDoc(
-          doc(db, 'announcements', a.id),
-          stripUndefined({
+export async function saveAnnouncementsToFirestore(announcements: ClinicAnnouncement[]): Promise<void> {
+  if (!Array.isArray(announcements)) return;
+  await Promise.all(
+    announcements.map((a) =>
+      a && a.id
+        ? setDocWithQueue('announcements', a.id, {
             ...a,
             title: a.title || 'Notice',
             message: a.message || '',
-          }),
-          { merge: true }
-        );
-      })
-    );
-  } catch (err) {
-    console.warn('[Firestore] Announcements sync notice:', err);
-  }
+            updatedAt: new Date().toISOString(),
+          })
+        : Promise.resolve()
+    )
+  );
 }
 
 export async function deleteAnnouncementFromFirestore(id: string): Promise<void> {
-  if (isNetworkOffline() || !id) return;
-  try {
-    await deleteDoc(doc(db, 'announcements', id));
-  } catch (err) {
-    console.warn('[Firestore] Delete announcement notice:', err);
-  }
+  await deleteDocWithQueue('announcements', id);
 }
 
 export async function fetchAnnouncementsFromFirestore(): Promise<ClinicAnnouncement[] | null> {
   if (isNetworkOffline()) return null;
   try {
     const snap = await getDocs(collection(db, 'announcements'));
-    if (snap.empty) return null;
     const list: ClinicAnnouncement[] = [];
     snap.forEach((d) => list.push(d.data() as ClinicAnnouncement));
     return list;
@@ -540,7 +508,7 @@ export async function fetchAnnouncementsFromFirestore(): Promise<ClinicAnnouncem
 }
 
 // ==========================================
-// Real-Time Firestore Listeners
+// Real-Time Firestore Listeners (Includes Deletes & Empty States)
 // ==========================================
 export function subscribeToFirestoreUpdates(callbacks: {
   onSchedules?: (schedules: Record<string, any>) => void;
@@ -554,153 +522,58 @@ export function subscribeToFirestoreUpdates(callbacks: {
 }): () => void {
   const unsubscribers: (() => void)[] = [];
 
-  if (callbacks.onSchedules) {
+  const watchMapCollection = (
+    colName: string,
+    onUpdate?: (map: Record<string, any>) => void,
+    transform?: (id: string, data: any) => any
+  ) => {
+    if (!onUpdate) return;
     const unsub = onSnapshot(
-      collection(db, 'schedules'),
+      collection(db, colName),
+      { includeMetadataChanges: true },
       (snap) => {
-        if (!snap.empty) {
-          const map: Record<string, any> = {};
-          snap.forEach((d) => {
-            map[d.id] = d.data();
-          });
-          callbacks.onSchedules?.(map);
-        }
+        const map: Record<string, any> = {};
+        snap.forEach((d) => {
+          map[d.id] = transform ? transform(d.id, d.data()) : d.data();
+        });
+        onUpdate(map);
       },
-      (err) => {
-        console.warn('Firestore schedules listener error:', err.message);
-      }
+      (err) => console.warn(`Firestore ${colName} listener error:`, err.message)
     );
     unsubscribers.push(unsub);
-  }
+  };
 
-  if (callbacks.onUsers) {
+  const watchListCollection = (
+    colName: string,
+    onUpdate?: (list: any[]) => void,
+    transform?: (id: string, data: any) => any
+  ) => {
+    if (!onUpdate) return;
     const unsub = onSnapshot(
-      collection(db, 'users'),
+      collection(db, colName),
+      { includeMetadataChanges: true },
       (snap) => {
-        if (!snap.empty) {
-          const map: Record<string, any> = {};
-          snap.forEach((d) => {
-            map[d.id] = d.data();
-          });
-          callbacks.onUsers?.(map);
-        }
+        const list: any[] = [];
+        snap.forEach((d) => list.push(transform ? transform(d.id, d.data()) : d.data()));
+        onUpdate(list);
       },
-      (err) => {
-        console.warn('Firestore users listener error:', err.message);
-      }
+      (err) => console.warn(`Firestore ${colName} listener error:`, err.message)
     );
     unsubscribers.push(unsub);
-  }
+  };
 
-  if (callbacks.onWaitlist) {
-    const unsub = onSnapshot(
-      collection(db, 'waitlist'),
-      (snap) => {
-        if (!snap.empty) {
-          const list: any[] = [];
-          snap.forEach((d) => {
-            list.push(d.data());
-          });
-          callbacks.onWaitlist?.(list);
-        }
-      },
-      (err) => {
-        console.warn('Firestore waitlist listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
-
-  if (callbacks.onPatientAttendance) {
-    const unsub = onSnapshot(
-      collection(db, 'patient_attendance'),
-      (snap) => {
-        if (!snap.empty) {
-          const map: Record<string, any> = {};
-          snap.forEach((d) => {
-            map[d.id] = { ...d.data(), id: d.data().id || d.id, syncStatus: 'synced' };
-          });
-          callbacks.onPatientAttendance?.(map);
-        }
-      },
-      (err) => {
-        console.warn('Firestore patient attendance listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
-
-  if (callbacks.onStaffAttendance) {
-    const unsub = onSnapshot(
-      collection(db, 'staff_attendance'),
-      (snap) => {
-        if (!snap.empty) {
-          const logs: AttendanceLog[] = [];
-          snap.forEach((d) => {
-            logs.push(fromFirestoreStaffAttendanceDoc(d.id, d.data()));
-          });
-          callbacks.onStaffAttendance?.(logs);
-        }
-      },
-      (err) => {
-        console.warn('Firestore staff attendance listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
-
-  if (callbacks.onReceipts) {
-    const unsub = onSnapshot(
-      collection(db, 'receipts'),
-      (snap) => {
-        if (!snap.empty) {
-          const list: DualReceiptRecord[] = [];
-          snap.forEach((d) => list.push(d.data() as DualReceiptRecord));
-          callbacks.onReceipts?.(list);
-        }
-      },
-      (err) => {
-        console.warn('Firestore receipts listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
-
-  if (callbacks.onClientProfiles) {
-    const unsub = onSnapshot(
-      collection(db, 'client_profiles'),
-      (snap) => {
-        if (!snap.empty) {
-          const map: Record<string, ClientProfile> = {};
-          snap.forEach((d) => {
-            map[d.id] = d.data() as ClientProfile;
-          });
-          callbacks.onClientProfiles?.(map);
-        }
-      },
-      (err) => {
-        console.warn('Firestore client profiles listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
-
-  if (callbacks.onAnnouncements) {
-    const unsub = onSnapshot(
-      collection(db, 'announcements'),
-      (snap) => {
-        if (!snap.empty) {
-          const list: ClinicAnnouncement[] = [];
-          snap.forEach((d) => list.push(d.data() as ClinicAnnouncement));
-          callbacks.onAnnouncements?.(list);
-        }
-      },
-      (err) => {
-        console.warn('Firestore announcements listener error:', err.message);
-      }
-    );
-    unsubscribers.push(unsub);
-  }
+  watchMapCollection('schedules', callbacks.onSchedules);
+  watchMapCollection('users', callbacks.onUsers);
+  watchListCollection('waitlist', callbacks.onWaitlist);
+  watchMapCollection('patient_attendance', callbacks.onPatientAttendance, (id, data) => ({
+    ...data,
+    id: data.id || id,
+    syncStatus: 'synced',
+  }));
+  watchListCollection('staff_attendance', callbacks.onStaffAttendance, fromFirestoreStaffAttendanceDoc);
+  watchListCollection('receipts', callbacks.onReceipts);
+  watchMapCollection('client_profiles', callbacks.onClientProfiles);
+  watchListCollection('announcements', callbacks.onAnnouncements);
 
   return () => {
     unsubscribers.forEach((fn) => fn());
