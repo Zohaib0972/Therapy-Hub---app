@@ -13,7 +13,6 @@ interface TherapyHubLogoProps {
 const FALLBACK_SOURCES = [
   therapyHubLogo,
   './therapy-hub-logo.jpg',
-  '/therapy-hub-logo.jpg',
 ];
 
 export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
@@ -30,27 +29,29 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
     setSourceIndex(0);
   }, [variant, size, theme]);
 
-  const imgHeightClass =
+  const sizeClasses =
     size === 'sm'
-      ? 'h-8'
+      ? { height: 'h-8', square: 'w-8 h-8' }
       : size === 'md'
-      ? 'h-11'
+      ? { height: 'h-11', square: 'w-11 h-11' }
       : size === 'lg'
-      ? 'h-16'
-      : 'h-20';
+      ? { height: 'h-16', square: 'w-16 h-16' }
+      : { height: 'h-20', square: 'w-20 h-20' };
 
   const handleImageError = () => {
-    setSourceIndex((prev) => (prev + 1 < FALLBACK_SOURCES.length ? prev + 1 : FALLBACK_SOURCES.length));
+    setSourceIndex((prev) =>
+      prev + 1 < FALLBACK_SOURCES.length ? prev + 1 : FALLBACK_SOURCES.length
+    );
   };
 
   const showTextBlock =
     (variant === 'full' && showSubtitle) || variant === 'compact';
 
   return (
-    <div className={`inline-flex items-center gap-3 ${className}`}>
+    <div className={`inline-flex items-center gap-3 shrink-0 ${className}`}>
       {sourceIndex < FALLBACK_SOURCES.length ? (
         <div
-          className={`relative overflow-hidden shadow-md flex items-center justify-center transition-transform hover:scale-[1.02] ${
+          className={`relative overflow-hidden shadow-md flex items-center justify-center shrink-0 transition-transform hover:scale-[1.02] ${
             variant === 'icon' || variant === 'badge' ? 'rounded-full' : 'rounded-xl'
           } ${
             isLight
@@ -62,14 +63,16 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
             src={FALLBACK_SOURCES[sourceIndex]}
             alt="Therapy Hub - All Therapies Under One Roof"
             referrerPolicy="no-referrer"
-            className={`${imgHeightClass} ${
-              variant === 'icon' ? 'w-11 aspect-square object-cover' : 'w-auto object-contain'
+            className={`${sizeClasses.height} ${
+              variant === 'icon' || variant === 'badge'
+                ? `${sizeClasses.square} object-cover`
+                : 'w-auto object-contain'
             } rounded-lg`}
             onError={handleImageError}
           />
         </div>
       ) : (
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center shrink-0">
           <div className="bg-[#0e2172] text-white px-3 py-1 rounded-full border border-blue-400/40 shadow-md flex flex-col items-center">
             <div className="flex items-end justify-center gap-1 my-0.5">
               <span className="w-2.5 h-3 bg-emerald-400 rounded-t-sm" />
