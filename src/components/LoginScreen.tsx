@@ -54,7 +54,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [successNotice, setSuccessNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [logoSrc, setLogoSrc] = useState<string>(therapyHubLogo || './therapy-hub-logo.jpg');
+  const [logoSrc, setLogoSrc] = useState<string>(therapyHubLogo);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const [isBiometricModalOpen, setIsBiometricModalOpen] = useState(false);
   const [biometricTargetUser, setBiometricTargetUser] = useState<string>('');
@@ -66,6 +67,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setLoginMode(initialMode);
     setErrorMessage('');
   }, [initialMode]);
+
+  useEffect(() => {
+    setLogoSrc(therapyHubLogo);
+    setLogoFailed(false);
+  }, [selectedBranch, loginMode]);
 
   useEffect(() => {
     refreshBiometricProfiles();
@@ -316,20 +322,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     >
       <div className="w-full max-w-md">
         {onBackToBranchSelect && (
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onBackToBranchSelect}
-              className={`inline-flex items-center gap-1.5 text-xs font-bold border rounded-xl px-3 py-1.5 transition-all cursor-pointer shadow-sm ${
+              className={`inline-flex items-center gap-1.5 text-xs font-bold border rounded-xl px-3 py-1.5 transition-all cursor-pointer shadow-sm shrink-0 ${
                 isLight
                   ? 'text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border-slate-300'
                   : 'text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border-slate-800'
               }`}
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-cyan-500" />
+              <ArrowLeft className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
               <span>Select Different Branch</span>
             </button>
-            <span className="text-[11px] font-mono text-slate-500">Facility Gateway</span>
+            <span className="text-[11px] font-mono text-slate-500 shrink-0 whitespace-nowrap">Facility Gateway</span>
           </div>
         )}
 
@@ -339,15 +345,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           }`}
         >
           <div className="text-center mb-6 relative">
-            <div className="flex justify-center mb-3">
-              <div className="portal-logo-box p-2.5 rounded-2xl bg-white shadow-md border border-slate-200">
-                <img
-                  src={logoSrc}
-                  alt="Therapy Hub - All Therapies Under One Roof"
-                  referrerPolicy="no-referrer"
-                  onError={() => setLogoSrc('./therapy-hub-logo.jpg')}
-                  className="h-14 sm:h-16 w-auto object-contain"
-                />
+            <div className="flex justify-center mb-4">
+              <div className="portal-logo-box p-3 rounded-2xl bg-white shadow-md border border-slate-200 flex items-center justify-center">
+                {logoFailed ? (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 text-white font-extrabold text-sm tracking-wide">
+                    <span>TH</span>
+                    <span className="text-xs font-semibold opacity-90">Therapy Hub</span>
+                  </div>
+                ) : (
+                  <img
+                    src={logoSrc}
+                    alt="Therapy Hub - All Therapies Under One Roof"
+                    referrerPolicy="no-referrer"
+                    onError={() => setLogoFailed(true)}
+                    className="max-h-16 w-auto max-w-full object-contain block"
+                  />
+                )}
               </div>
             </div>
             <h1 className={`text-2xl font-extrabold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
@@ -378,7 +391,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Shield className="w-3.5 h-3.5" />
+                <Shield className="w-3.5 h-3.5 shrink-0" />
                 <span>Staff / Admin</span>
               </button>
               <button
@@ -395,7 +408,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Users className="w-3.5 h-3.5" />
+                <Users className="w-3.5 h-3.5 shrink-0" />
                 <span>Parent Portal (GRN)</span>
               </button>
             </div>
@@ -409,7 +422,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                   }`}
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-emerald-500" />
+                  <KeyRound className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span>GRN Verified Family Access (Johar & PECHS)</span>
                 </div>
               ) : (
@@ -425,9 +438,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   }`}
                 >
                   {isJohar ? (
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" />
                   ) : (
-                    <Building2 className="w-3.5 h-3.5 text-cyan-500" />
+                    <Building2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
                   )}
                   <span>
                     {isJohar ? 'Johar Branch (Main Branch & Head Office)' : 'PECHS Branch Campus'}
@@ -459,7 +472,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           Fingerprint / Biometric Login
                         </h3>
                         <span
-                          className={`text-[9px] font-mono font-black px-1.5 py-0.5 rounded border ${
+                          className={`text-[9px] font-mono font-black px-1.5 py-0.5 rounded border shrink-0 ${
                             isLight
                               ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                               : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
