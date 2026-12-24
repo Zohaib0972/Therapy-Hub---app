@@ -54,7 +54,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [successNotice, setSuccessNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [logoSrc, setLogoSrc] = useState<string>(therapyHubLogo);
   const [logoFailed, setLogoFailed] = useState(false);
 
   const [isBiometricModalOpen, setIsBiometricModalOpen] = useState(false);
@@ -69,7 +68,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }, [initialMode]);
 
   useEffect(() => {
-    setLogoSrc(therapyHubLogo);
     setLogoFailed(false);
   }, [selectedBranch, loginMode]);
 
@@ -354,7 +352,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   </div>
                 ) : (
                   <img
-                    src={logoSrc}
+                    src={therapyHubLogo}
                     alt="Therapy Hub - All Therapies Under One Roof"
                     referrerPolicy="no-referrer"
                     onError={() => setLogoFailed(true)}
