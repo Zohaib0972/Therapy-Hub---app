@@ -48,15 +48,15 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
     (variant === 'full' && showSubtitle) || variant === 'compact';
 
   return (
-    <div className={`inline-flex items-center gap-3 shrink-0 ${className}`}>
+    <div className={`inline-flex items-center gap-3 shrink-0 min-w-0 ${className}`}>
       {sourceIndex < FALLBACK_SOURCES.length ? (
         <div
-          className={`relative overflow-hidden shadow-md flex items-center justify-center shrink-0 transition-transform hover:scale-[1.02] ${
+          className={`relative overflow-hidden flex items-center justify-center shrink-0 transition-transform hover:scale-[1.02] ${
             variant === 'icon' || variant === 'badge' ? 'rounded-full' : 'rounded-xl'
           } ${
             isLight
-              ? 'bg-white p-1 border border-slate-200'
-              : 'bg-white/95 p-1 border border-white/20'
+              ? 'bg-slate-100/90 p-1 border border-slate-200/80 shadow-xs'
+              : 'bg-slate-900/70 p-1 border border-white/15 shadow-sm'
           }`}
         >
           <img
@@ -67,7 +67,7 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
               variant === 'icon' || variant === 'badge'
                 ? `${sizeClasses.square} object-cover`
                 : 'w-auto object-contain'
-            } rounded-lg`}
+            } rounded-lg block`}
             onError={handleImageError}
           />
         </div>
@@ -85,24 +85,28 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
               All Therapies Under One Roof
             </span>
           </div>
-          <span className="font-black text-sm tracking-wider text-[#0e3b20] mt-0.5">
+          <span
+            className={`font-black text-sm tracking-wider mt-0.5 ${
+              isLight ? 'text-[#0e3b20]' : 'text-emerald-300'
+            }`}
+          >
             THERAPY HUB
           </span>
         </div>
       )}
 
       {showTextBlock && (
-        <div className="flex flex-col text-left">
+        <div className="flex flex-col text-left min-w-0">
           <div className="flex items-center gap-1.5">
             <span
-              className={`font-black tracking-tight text-sm uppercase ${
+              className={`font-black tracking-tight text-sm uppercase truncate ${
                 isLight ? 'text-slate-900' : 'text-white'
               }`}
             >
               Therapy Hub
             </span>
             <span
-              className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+              className={`text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${
                 isLight
                   ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
                   : 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
@@ -113,7 +117,7 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
           </div>
           {variant === 'full' && showSubtitle && (
             <span
-              className={`text-[10px] font-semibold tracking-wide ${
+              className={`text-[10px] font-semibold tracking-wide truncate ${
                 isLight ? 'text-slate-500' : 'text-slate-400'
               }`}
             >
