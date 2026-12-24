@@ -122,3 +122,17 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+@media print {
+  nav,
+  header,
+  .no-print,
+  .fixed {
+    display: none !important;
+  }
+
+  .print-only-receipt {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+  }
+}
