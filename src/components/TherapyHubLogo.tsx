@@ -10,10 +10,7 @@ interface TherapyHubLogoProps {
   showSubtitle?: boolean;
 }
 
-const FALLBACK_SOURCES = [
-  therapyHubLogo,
-  './therapy-hub-logo.jpg',
-];
+const FALLBACK_SOURCES: string[] = [therapyHubLogo].filter(Boolean);
 
 export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
   variant = 'full',
@@ -47,9 +44,12 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
   const showTextBlock =
     (variant === 'full' && showSubtitle) || variant === 'compact';
 
+  const hasValidImage =
+    FALLBACK_SOURCES.length > 0 && sourceIndex < FALLBACK_SOURCES.length;
+
   return (
     <div className={`inline-flex items-center gap-3 shrink-0 min-w-0 ${className}`}>
-      {sourceIndex < FALLBACK_SOURCES.length ? (
+      {hasValidImage ? (
         <div
           className={`relative overflow-hidden flex items-center justify-center shrink-0 transition-transform hover:scale-[1.02] ${
             variant === 'icon' || variant === 'badge' ? 'rounded-full' : 'rounded-xl'
@@ -60,9 +60,11 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
           }`}
         >
           <img
+            key={`${FALLBACK_SOURCES[sourceIndex]}-${sourceIndex}`}
             src={FALLBACK_SOURCES[sourceIndex]}
             alt="Therapy Hub - All Therapies Under One Roof"
             referrerPolicy="no-referrer"
+            decoding="async"
             className={`${sizeClasses.height} ${
               variant === 'icon' || variant === 'badge'
                 ? `${sizeClasses.square} object-cover`
