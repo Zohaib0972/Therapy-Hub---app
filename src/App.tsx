@@ -2,36 +2,13 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Menu,
   Printer,
-  Files,
   Download,
   CheckCircle2,
-  RotateCcw,
-  Sparkles,
-  KeyRound,
-  Building2,
   Calendar,
-  Clock,
-  Users,
-  Palette,
-  MapPin,
-  UserCog,
-  MessageSquare,
-  UploadCloud,
-  Settings,
   BarChart3,
-  TrendingUp,
-  Layers,
-  ArrowUpRight,
-  Star,
-  Building,
-  Wallet,
-  Lock,
-  FileText,
   LogOut,
-  ChevronRight,
   CalendarDays,
   RefreshCw,
-  CloudOff,
 } from 'lucide-react';
 import {
   UserAccount,
@@ -39,7 +16,6 @@ import {
   ScheduleMap,
   TherapistSchedule,
   ScheduleSlot,
-  DayKey,
   PortalTheme,
   ActivePortalTab,
   PatientAttendanceRecord,
@@ -69,8 +45,6 @@ import {
   getLastSlotTiming,
   sanitizeSchedules,
   sanitizeUsers,
-  createDefaultTherapistSchedule,
-  isTherapistUser,
   isParentScheduleEntry,
   purgeParentSchedules,
   reconcileTherapistSchedules,
@@ -95,7 +69,6 @@ import {
   pushSchedulesToServer,
   pushUsersToServer,
   pushWaitlistToServer,
-  pushClientProfilesToServer,
   pushAnnouncementsToServer,
   syncPatientAttendanceMutation,
   syncSlotScheduleMutation,
@@ -109,7 +82,6 @@ import {
   STORAGE_KEY_ANNOUNCEMENTS,
   normalizeGrn,
   generateNextGrn,
-  findExistingGrnForClient,
   migrateReceiptsToGrn,
   generateSecureParentPassword,
   buildClientLiveSchedule,
@@ -154,6 +126,17 @@ const pushReceiptsSafe = (
   if (typeof fn === 'function') {
     Promise.resolve(fn(nextReceipts, nextProfiles, modifiedBy, deletedReceiptId)).catch(() => {});
   }
+};
+
+const THEME_CLASSES: Record<string, string> = {
+  'clinical-light': 'bg-[#f8fafc] text-slate-900',
+  'warm-linen': 'bg-[#fcfbf7] text-stone-900',
+  obsidian: 'bg-black text-neutral-100',
+  emerald: 'bg-[#030e0b] text-emerald-50',
+  sapphire: 'bg-[#040817] text-indigo-50',
+  amethyst: 'bg-[#0a0512] text-purple-50',
+  nordic: 'bg-[#0b121c] text-slate-100',
+  executive: 'bg-[#060913] text-slate-100',
 };
 
 const DEFAULT_RECEIPTS_SEED: DualReceiptRecord[] = [
@@ -233,9 +216,6 @@ export default function App() {
   const STORAGE_KEY_DELETED_THERAPISTS = 'therapy_hub_deleted_therapists_v1';
   const STORAGE_KEY_PATIENT_ATTENDANCE = 'therapy_hub_patient_attendance_v1';
 
-  const [, setDeletedUsernames] = useState<string[]>(() =>
-    loadFromStorage<string[]>(STORAGE_KEY_DELETED_USERS, [])
-  );
   const [, setDeletedTherapistKeys] = useState<string[]>(() =>
     loadFromStorage<string[]>(STORAGE_KEY_DELETED_THERAPISTS, [])
   );
@@ -272,8 +252,13 @@ export default function App() {
     return merged;
   });
 
+  const usersRef = useRef(users);
+  usersRef.current = users;
+
   const staleParentScheduleKeysRef = useRef<string[]>([]);
   const toastTimerRef = useRef<number | null>(null);
+  const skipNextSchedulePushRef = useRef<boolean>(false);
+  const skipNextUserPushRef = useRef<boolean>(false);
 
   const [schedules, setSchedules] = useState<ScheduleMap>(() => {
     const raw = loadFromStorage<Record<string, unknown>>(STORAGE_KEY_SCHEDULES, INITIAL_SCHEDULE_DATA);
@@ -282,9 +267,7 @@ export default function App() {
     const deletedSet = new Set(deleted.map((d) => d.toLowerCase().trim()));
     const safe: ScheduleMap = {};
     for (const [k, s] of Object.entries(cleaned || {})) {
-      if (!deletedSet.has(k.toLowerCase().trim())) {
-        safe[k] = s;
-      }
+      if (!deletedSet.has(k.toLowerCase().trim())) safe[k] = s;
     }
     const base = Object.keys(safe).length > 0 ? safe : cleaned || INITIAL_SCHEDULE_DATA;
     const storedUsers = loadFromStorage<Record<string, UserAccount>>(STORAGE_KEY_USERS, INITIAL_USERS);
@@ -431,7 +414,6 @@ export default function App() {
   );
   const [pendingQueueCount, setPendingQueueCount] = useState<number>(0);
   const [isManualSyncing, setIsManualSyncing] = useState<boolean>(false);
-  const isSyncingRef = useRef<boolean>(false);
 
   useEffect(() => {
     const onAfterPrint = () => setPrintMode('single');
@@ -449,7 +431,7 @@ export default function App() {
       if (!serverData) return;
       const currentDeleted = loadFromStorage<string[]>(STORAGE_KEY_DELETED_USERS, []);
       const delSet = new Set(currentDeleted.map((d) => d.toLowerCase().trim()));
-      let safeUsers = users;
+      let safeUsers = usersRef.current;
 
       if (serverData.users) {
         const cleanedU = sanitizeUsers(serverData.users);
@@ -460,7 +442,7 @@ export default function App() {
               safeUsers[k] = u && u.role === 'parent' ? { ...u, category: 'parent', staffKey: '' } : u;
             }
           }
-          isSyncingRef.current = true;
+          skipNextUserPushRef.current = true;
           setUsers(safeUsers);
         }
       }
@@ -496,7 +478,7 @@ export default function App() {
         }
       }
       if (Object.keys(mergedSchedules).length > 0) {
-        isSyncingRef.current = true;
+        skipNextSchedulePushRef.current = true;
         setSchedules(mergedSchedules);
       }
 
@@ -508,7 +490,6 @@ export default function App() {
         });
       }
       if (Array.isArray(serverData.waitlist)) {
-        isSyncingRef.current = true;
         setWaitlist(serverData.waitlist);
       }
       if (serverData.receipts?.length) {
@@ -531,9 +512,9 @@ export default function App() {
 
     loadOfflineCollection<ScheduleMap>(OFFLINE_COLLECTION_KEYS.SCHEDULES, {}).then((idbSched) => {
       if (idbSched && Object.keys(idbSched).length > 0) {
-        const { cleanedSchedules } = purgeParentSchedules(idbSched, users);
+        const { cleanedSchedules } = purgeParentSchedules(idbSched, usersRef.current);
         if (Object.keys(cleanedSchedules).length > 0) {
-          isSyncingRef.current = true;
+          skipNextSchedulePushRef.current = true;
           setSchedules((prev) => mergeSchedulesPreservingPending(cleanedSchedules, prev, getPendingRecordIdsSnapshot()));
         }
       }
@@ -547,7 +528,7 @@ export default function App() {
     });
     const unsubFlush = onSyncFlushCompleted((result) => {
       if (result.schedules) {
-        isSyncingRef.current = true;
+        skipNextSchedulePushRef.current = true;
         setSchedules((prev) => mergeSchedulesPreservingPending(result.schedules!, prev, getPendingRecordIdsSnapshot()));
       }
       if (result.synced > 0) {
@@ -562,10 +543,10 @@ export default function App() {
         const delTSet = new Set(loadFromStorage<string[]>(STORAGE_KEY_DELETED_THERAPISTS, []).map((d) => d.toLowerCase().trim()));
         const safeSched: ScheduleMap = {};
         for (const [k, s] of Object.entries(cleaned)) {
-          if (!delTSet.has(k.toLowerCase().trim()) && !isParentScheduleEntry(k, s, users)) safeSched[k] = s;
+          if (!delTSet.has(k.toLowerCase().trim()) && !isParentScheduleEntry(k, s, usersRef.current)) safeSched[k] = s;
         }
         if (Object.keys(safeSched).length > 0) {
-          isSyncingRef.current = true;
+          skipNextSchedulePushRef.current = true;
           setSchedules((prev) => mergeSchedulesPreservingPending(prev, safeSched, getPendingRecordIdsSnapshot()));
         }
       },
@@ -587,13 +568,12 @@ export default function App() {
         for (const [k, u] of Object.entries(cleaned)) {
           if (!delSet.has(k.toLowerCase().trim())) safeUsers[k] = u;
         }
-        isSyncingRef.current = true;
+        skipNextUserPushRef.current = true;
         setUsers(safeUsers);
       },
       onWaitlistUpdate: (payload) => {
         const wl = payload?.waitlist || payload;
         if (Array.isArray(wl)) {
-          isSyncingRef.current = true;
           setWaitlist(wl);
           saveToStorage(STORAGE_KEY_WAITLIST, wl);
         }
@@ -648,8 +628,8 @@ export default function App() {
   useEffect(() => {
     saveToStorage(STORAGE_KEY_SCHEDULES, schedules);
     saveOfflineCollection(OFFLINE_COLLECTION_KEYS.SCHEDULES, schedules).catch(() => {});
-    if (isSyncingRef.current) {
-      isSyncingRef.current = false;
+    if (skipNextSchedulePushRef.current) {
+      skipNextSchedulePushRef.current = false;
       return;
     }
     pushSchedulesToServer(schedules);
@@ -657,8 +637,8 @@ export default function App() {
 
   useEffect(() => {
     saveToStorage(STORAGE_KEY_USERS, users);
-    if (isSyncingRef.current) {
-      isSyncingRef.current = false;
+    if (skipNextUserPushRef.current) {
+      skipNextUserPushRef.current = false;
       return;
     }
     pushUsersToServer(users);
@@ -730,7 +710,8 @@ export default function App() {
       avatarInitials: user.avatarInitials || (safeName.trim() ? safeName.trim().charAt(0).toUpperCase() : 'U'),
     };
     setCurrentUser(safeUser);
-    const targetBranch: BranchId = safeUser.role === 'parent' ? normalizeBranchId(safeUser.branch) : gatewayBranch || normalizeBranchId(user.branch);
+    const targetBranch: BranchId =
+      safeUser.role === 'parent' ? normalizeBranchId(safeUser.branch) : gatewayBranch || normalizeBranchId(user.branch);
     setActiveBranch(targetBranch);
     saveToStorage('therapy_hub_active_branch_v1', targetBranch);
     if (user.role === 'staff') setSelectedKey(user.staffKey);
@@ -745,7 +726,8 @@ export default function App() {
   };
 
   const handleIssueReceiptWithParentAutomation = (rawReceipt: DualReceiptRecord) => {
-    const grn = normalizeGrn(rawReceipt.grn || rawReceipt.receiptNo) || generateNextGrn(receipts, clientProfiles, users, 1005);
+    const grn =
+      normalizeGrn(rawReceipt.grn || rawReceipt.receiptNo) || generateNextGrn(receipts, clientProfiles, users, 1005);
     const branchId: 'johar' | 'pechs' =
       rawReceipt.branchId === 'johar' || rawReceipt.branchSubtitle?.toLowerCase().includes('johar') ? 'johar' : 'pechs';
     const studentName = (rawReceipt.studentName || rawReceipt.receivedFrom || 'Student').trim();
@@ -781,7 +763,9 @@ export default function App() {
         phone: canonicalReceipt.parentPhone || existingProf?.phone || '',
         branch: branchId,
         branchName: branchId === 'johar' ? 'Johar Branch (Main Branch)' : 'PECHS Branch',
-        sessionTimetable: canonicalReceipt.sessionTimetable?.length ? canonicalReceipt.sessionTimetable : existingProf?.sessionTimetable || [],
+        sessionTimetable: canonicalReceipt.sessionTimetable?.length
+          ? canonicalReceipt.sessionTimetable
+          : existingProf?.sessionTimetable || [],
         latestReceiptId: canonicalReceipt.id,
         latestBillingMonth: canonicalReceipt.billingMonth || existingProf?.latestBillingMonth,
         createdAt: existingProf?.createdAt || new Date().toISOString(),
@@ -852,7 +836,7 @@ export default function App() {
         for (const k of Object.keys(copy)) {
           if (k.toLowerCase().trim() === cleanKey) delete copy[k];
         }
-        isSyncingRef.current = true;
+        skipNextSchedulePushRef.current = true;
         setSchedules(copy);
         saveToStorage(STORAGE_KEY_SCHEDULES, copy);
         const remaining = Object.keys(copy);
@@ -870,7 +854,7 @@ export default function App() {
     if (!target) return;
     const updatedUser: UserAccount = { ...target, permissions };
     const nextUsers = { ...users, [username]: updatedUser };
-    isSyncingRef.current = true;
+    skipNextUserPushRef.current = true;
     setUsers(nextUsers);
     saveToStorage(STORAGE_KEY_USERS, nextUsers);
     if (currentUser?.username === username) setCurrentUser(updatedUser);
@@ -889,7 +873,7 @@ export default function App() {
       deleteUserFromFirestore(oldUsername).catch(() => {});
     }
     nextUsers[updatedUser.username] = updatedUser;
-    isSyncingRef.current = true;
+    skipNextUserPushRef.current = true;
     setUsers(nextUsers);
     saveToStorage(STORAGE_KEY_USERS, nextUsers);
     pushUsersToServer(nextUsers, undefined, currentUser?.name);
@@ -906,7 +890,7 @@ export default function App() {
           branch: scheduleUpdates?.branch || updatedUser.branch || schedules[targetStaffKey].branch,
         },
       };
-      isSyncingRef.current = true;
+      skipNextSchedulePushRef.current = true;
       setSchedules(nextSchedules);
       saveToStorage(STORAGE_KEY_SCHEDULES, nextSchedules);
       pushSchedulesToServer(nextSchedules, undefined, currentUser?.name);
@@ -918,9 +902,7 @@ export default function App() {
 
   const activeStaffKey = currentUser?.role === 'staff' ? currentUser.staffKey : selectedKey;
   const activeSchedule =
-    schedules[activeStaffKey] ||
-    branchFilteredTherapists[0] ||
-    INITIAL_SCHEDULE_DATA['MS SHAWANA'];
+    schedules[activeStaffKey] || branchFilteredTherapists[0] || INITIAL_SCHEDULE_DATA['MS SHAWANA'];
   const isAdmin = currentUser?.role === 'admin' || currentUser?.category === 'admin';
   const isPrivileged = isAdmin || currentUser?.role === 'management' || currentUser?.category === 'management';
 
@@ -933,7 +915,7 @@ export default function App() {
     shift?: string
   ) => {
     const nextSchedules: ScheduleMap = { ...schedules, [therapistKey]: updatedSchedule };
-    isSyncingRef.current = true;
+    skipNextSchedulePushRef.current = true;
     setSchedules(nextSchedules);
     saveToStorage(STORAGE_KEY_SCHEDULES, nextSchedules);
 
@@ -948,7 +930,7 @@ export default function App() {
       modifiedBy: currentUser?.name,
     }).then((res) => {
       if (res.synced) {
-        isSyncingRef.current = true;
+        skipNextSchedulePushRef.current = true;
         setSchedules(res.schedules);
       }
     });
@@ -1015,7 +997,11 @@ export default function App() {
         onSelectTheme={setTheme}
         onChangePassword={(newPassword) => {
           const key = currentUser.username.toLowerCase();
-          const updatedUser: UserAccount = { ...currentUser, pass: newPassword, passwordChangedAt: new Date().toISOString() };
+          const updatedUser: UserAccount = {
+            ...currentUser,
+            pass: newPassword,
+            passwordChangedAt: new Date().toISOString(),
+          };
           const nextUsers = { ...users, [key]: updatedUser };
           setCurrentUser(updatedUser);
           setUsers(nextUsers);
@@ -1033,10 +1019,10 @@ export default function App() {
     ? getScheduleStats(activeSchedule)
     : { totalSlots: 0, bookedSlots: 0, openSlots: 0, breakSlots: 0, uniquePatients: 0 };
 
-  const isLight = theme === 'clinical-light' || theme === 'warm-linen';
+  const rootThemeClass = THEME_CLASSES[theme] || THEME_CLASSES.executive;
 
   return (
-    <div className="min-h-screen flex bg-[#060913] text-slate-100 antialiased">
+    <div className={`min-h-screen flex ${rootThemeClass} antialiased`}>
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50">
           <div className="bg-emerald-600 text-white font-bold text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 border border-emerald-400">
@@ -1118,8 +1104,10 @@ export default function App() {
                   const res = await flushPendingSyncQueue();
                   const serverData = await fetchServerClinicData();
                   if (serverData?.schedules) {
-                    isSyncingRef.current = true;
-                    setSchedules((prev) => mergeSchedulesPreservingPending(prev, serverData.schedules!, getPendingRecordIdsSnapshot()));
+                    skipNextSchedulePushRef.current = true;
+                    setSchedules((prev) =>
+                      mergeSchedulesPreservingPending(prev, serverData.schedules!, getPendingRecordIdsSnapshot())
+                    );
                   }
                   setSyncStatus('connected');
                   triggerToast(res.synced > 0 ? `Synced ${res.synced} records` : 'Cloud up to date');
@@ -1175,7 +1163,10 @@ export default function App() {
               const existing = users[uKey];
               if (!existing) return null;
               const newPass = generateSecureParentPassword();
-              const nextUsers = { ...users, [uKey]: { ...existing, pass: newPass, passwordChangedAt: new Date().toISOString() } };
+              const nextUsers = {
+                ...users,
+                [uKey]: { ...existing, pass: newPass, passwordChangedAt: new Date().toISOString() },
+              };
               setUsers(nextUsers);
               saveToStorage(STORAGE_KEY_USERS, nextUsers);
               pushUsersToServer(nextUsers, undefined, currentUser.name);
@@ -1238,7 +1229,7 @@ export default function App() {
             onUpdateWaitlist={handleUpdateWaitlist}
             onUpdateSchedules={(next, audit, toast) => {
               const merged = { ...schedules, ...next };
-              isSyncingRef.current = true;
+              skipNextSchedulePushRef.current = true;
               setSchedules(merged);
               saveToStorage(STORAGE_KEY_SCHEDULES, merged);
               if (audit && isOnlineNow()) pushSchedulesToServer(merged, audit, currentUser.name);
@@ -1360,15 +1351,34 @@ export default function App() {
                 onDeleteSlot={(idx) => {
                   const target = activeSchedule.slots[idx];
                   const slots = activeSchedule.slots.filter((_, i) => i !== idx);
-                  commitSlotMutation('delete', activeStaffKey, target?.id || `slot-${idx}`, { ...activeSchedule, slots }, target);
+                  commitSlotMutation(
+                    'delete',
+                    activeStaffKey,
+                    target?.id || `slot-${idx}`,
+                    { ...activeSchedule, slots },
+                    target
+                  );
                 }}
                 onUpdateShift={(shift) =>
-                  commitSlotMutation('update', activeStaffKey, `shift:${activeStaffKey}`, { ...activeSchedule, shift }, undefined, shift)
+                  commitSlotMutation(
+                    'update',
+                    activeStaffKey,
+                    `shift:${activeStaffKey}`,
+                    { ...activeSchedule, shift },
+                    undefined,
+                    shift
+                  )
                 }
                 onOpenAddSlotModal={() => setIsAddSlotOpen(true)}
                 onAddSlot={(newSlot) => {
                   const stamped = { ...newSlot, id: newSlot.id || generateUUID(), updatedAt: new Date().toISOString() };
-                  commitSlotMutation('create', activeStaffKey, stamped.id, { ...activeSchedule, slots: [...activeSchedule.slots, stamped] }, stamped);
+                  commitSlotMutation(
+                    'create',
+                    activeStaffKey,
+                    stamped.id,
+                    { ...activeSchedule, slots: [...activeSchedule.slots, stamped] },
+                    stamped
+                  );
                 }}
                 onAddSlotForDay={(day, customTime, patientName) => {
                   const last = getLastSlotTiming(activeSchedule, day);
@@ -1386,7 +1396,13 @@ export default function App() {
                     dayTimes: { [day]: computedTime },
                     ...(patientName ? { [day]: patientName } : {}),
                   };
-                  commitSlotMutation('create', activeStaffKey, newSlot.id, { ...activeSchedule, slots: [...activeSchedule.slots, newSlot] }, newSlot);
+                  commitSlotMutation(
+                    'create',
+                    activeStaffKey,
+                    newSlot.id,
+                    { ...activeSchedule, slots: [...activeSchedule.slots, newSlot] },
+                    newSlot
+                  );
                 }}
                 onToggleSlotOffStatus={(idx, day, isOff, reason) => {
                   const slot = activeSchedule.slots[idx];
@@ -1397,7 +1413,12 @@ export default function App() {
                     slotOffStatus: {
                       ...(slot.slotOffStatus || {}),
                       [day]: isOff
-                        ? { isOff: true, reason: reason || 'Absent / On Leave', date: new Date().toISOString().split('T')[0], markedBy: currentUser.name }
+                        ? {
+                            isOff: true,
+                            reason: reason || 'Absent / On Leave',
+                            date: new Date().toISOString().split('T')[0],
+                            markedBy: currentUser.name,
+                          }
                         : { isOff: false },
                     },
                   };
@@ -1448,7 +1469,13 @@ export default function App() {
           onClose={() => setIsAddSlotOpen(false)}
           onAddSlot={(newSlot) => {
             const stamped = { ...newSlot, id: newSlot.id || generateUUID() };
-            commitSlotMutation('create', activeStaffKey, stamped.id, { ...activeSchedule, slots: [...activeSchedule.slots, stamped] }, stamped);
+            commitSlotMutation(
+              'create',
+              activeStaffKey,
+              stamped.id,
+              { ...activeSchedule, slots: [...activeSchedule.slots, stamped] },
+              stamped
+            );
           }}
           lastSlotTime={activeSchedule?.slots[activeSchedule.slots.length - 1]?.time || ''}
           theme={theme}
