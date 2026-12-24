@@ -10,8 +10,6 @@ interface TherapyHubLogoProps {
   showSubtitle?: boolean;
 }
 
-const FALLBACK_SOURCES: string[] = [therapyHubLogo].filter(Boolean);
-
 export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
   variant = 'full',
   size = 'md',
@@ -19,11 +17,11 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
   theme = 'executive',
   showSubtitle = true,
 }) => {
-  const [sourceIndex, setSourceIndex] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
   const isLight = theme === 'clinical-light' || theme === 'warm-linen';
 
   useEffect(() => {
-    setSourceIndex(0);
+    setImgFailed(false);
   }, [variant, size, theme]);
 
   const sizeClasses =
@@ -35,24 +33,17 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
       ? { height: 'h-16', square: 'w-16 h-16' }
       : { height: 'h-20', square: 'w-20 h-20' };
 
-  const handleImageError = () => {
-    setSourceIndex((prev) =>
-      prev + 1 < FALLBACK_SOURCES.length ? prev + 1 : FALLBACK_SOURCES.length
-    );
-  };
-
   const showTextBlock =
     (variant === 'full' && showSubtitle) || variant === 'compact';
 
-  const hasValidImage =
-    FALLBACK_SOURCES.length > 0 && sourceIndex < FALLBACK_SOURCES.length;
+  const isSquareVariant = variant === 'icon' || variant === 'badge';
 
   return (
     <div className={`inline-flex items-center gap-3 shrink-0 min-w-0 ${className}`}>
-      {hasValidImage ? (
+      {!imgFailed && therapyHubLogo ? (
         <div
           className={`relative overflow-hidden flex items-center justify-center shrink-0 transition-transform hover:scale-[1.02] ${
-            variant === 'icon' || variant === 'badge' ? 'rounded-full' : 'rounded-xl'
+            isSquareVariant ? `rounded-2xl ${sizeClasses.square}` : 'rounded-xl'
           } ${
             isLight
               ? 'bg-slate-100/90 p-1 border border-slate-200/80 shadow-xs'
@@ -60,17 +51,16 @@ export const TherapyHubLogo: React.FC<TherapyHubLogoProps> = ({
           }`}
         >
           <img
-            key={`${FALLBACK_SOURCES[sourceIndex]}-${sourceIndex}`}
-            src={FALLBACK_SOURCES[sourceIndex]}
+            src={therapyHubLogo}
             alt="Therapy Hub - All Therapies Under One Roof"
             referrerPolicy="no-referrer"
             decoding="async"
-            className={`${sizeClasses.height} ${
-              variant === 'icon' || variant === 'badge'
-                ? `${sizeClasses.square} object-cover`
-                : 'w-auto object-contain'
-            } rounded-lg block`}
-            onError={handleImageError}
+            className={
+              isSquareVariant
+                ? 'w-full h-full object-contain rounded-lg block'
+                : `${sizeClasses.height} w-auto object-contain rounded-lg block`
+            }
+            onError={() => setImgFailed(true)}
           />
         </div>
       ) : (
